@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<radialGradient id="bg-giglio-crepuscolo" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#8a5ab8" stop-opacity=".35"/><stop offset=".7" stop-color="#140d08"/><stop offset="1" stop-color="#0a0604"/></radialGradient>
+<filter id="glow-giglio-crepuscolo"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<circle cx="128" cy="128" r="124" fill="url(#bg-giglio-crepuscolo)"/>
+<circle cx="128" cy="128" r="118" fill="none" stroke="#b8924a" stroke-width="3"/>
+<circle cx="128" cy="128" r="110" fill="none" stroke="#b8924a" stroke-width="1" stroke-dasharray="2 6" opacity=".7"/>
+<g filter="url(#glow-giglio-crepuscolo)"><path d="M128 200V130" stroke="#4d6b3a" stroke-width="5"/><g fill="#9a6bd0" stroke="#d9c3f5" stroke-width="2"><path d="M128 130C100 110 90 75 128 55 166 75 156 110 128 130Z"/><path d="M128 130C95 135 65 115 70 85 100 90 120 105 128 130Z"/><path d="M128 130C161 135 191 115 186 85 156 90 136 105 128 130Z"/></g><circle cx="128" cy="115" r="6" fill="#f0c060"/></g>
+</svg>

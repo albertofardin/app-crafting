@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<radialGradient id="bg-radice-sanguinella" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#a02828" stop-opacity=".35"/><stop offset=".7" stop-color="#140d08"/><stop offset="1" stop-color="#0a0604"/></radialGradient>
+<filter id="glow-radice-sanguinella"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<circle cx="128" cy="128" r="124" fill="url(#bg-radice-sanguinella)"/>
+<circle cx="128" cy="128" r="118" fill="none" stroke="#b8924a" stroke-width="3"/>
+<circle cx="128" cy="128" r="110" fill="none" stroke="#b8924a" stroke-width="1" stroke-dasharray="2 6" opacity=".7"/>
+<g filter="url(#glow-radice-sanguinella)"><g stroke="#7a3b2a" stroke-width="7" fill="none" stroke-linecap="round"><path d="M128 60V140"/><path d="M128 140C110 160 95 170 80 195"/><path d="M128 140C140 165 160 175 175 195"/><path d="M128 120C115 130 100 132 90 140"/><path d="M128 150V200"/></g><g fill="#c0302a"><circle cx="80" cy="198" r="6"/><circle cx="176" cy="198" r="6"/><circle cx="128" cy="204" r="7"/><circle cx="88" cy="142" r="5"/></g><path d="M110 60h36" stroke="#4d6b3a" stroke-width="8" stroke-linecap="round"/></g>
+</svg>

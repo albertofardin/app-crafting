@@ -1,0 +1,59 @@
+{
+  "pozioni": {
+    "nome": "Pozioni",
+    "descrizione": "Intrugli da bere, dall'effetto immediato.",
+    "immagine": "images/risultati/pozione.svg",
+    "ricette": [
+      { "risorse": ["muschio-cinereo", "radice-sanguinella"], "nome": "Pozione di Brace Vitale", "descrizione": "Un calore rosso si diffonde nel petto. Cura 2 punti ferita." },
+      { "risorse": ["muschio-cinereo", "muschio-cinereo"], "nome": "Pozione Cinerea Diluita", "descrizione": "Sa di fuliggine e di casa perduta. Cura 1 punto ferita." },
+      { "risorse": ["radice-sanguinella", "sangue-ratto"], "nome": "Pozione del Sangue Rappreso", "descrizione": "Densa e ferrosa. Ferma immediatamente un'emorragia o il dissanguamento." },
+      { "risorse": ["fungo-lumescente", "occhio-corvo"], "nome": "Pozione della Vista Pallida", "descrizione": "Le pupille si fanno lattiginose. Per 10 minuti vedi nel buio e percepisci le creature invisibili." },
+      { "risorse": ["giglio-crepuscolo", "ala-falena"], "nome": "Pozione del Sonno Grigio", "descrizione": "Chi la beve cade in un sonno profondo per 10 minuti. Nulla lo sveglia, se non un colpo." },
+      { "risorse": ["sangue-ratto", "fungo-lumescente"], "nome": "Pozione Pestilente", "descrizione": "Veleno. Chi la beve perde 1 punto ferita ogni 5 minuti, finché non viene curato." },
+      { "risorse": ["scaglia-drake", "muschio-cinereo"], "nome": "Pozione di Pelle di Brace", "descrizione": "La pelle si fa calda e coriacea. Immune ai danni da fuoco per uno scontro." },
+      { "risorse": ["zanna-lupo", "radice-sanguinella"], "nome": "Pozione della Furia del Branco", "descrizione": "+1 danno per uno scontro. Al termine sei esausto e non puoi correre per 10 minuti." },
+      { "risorse": ["rovo-cavo", "giglio-crepuscolo"], "nome": "Pozione della Speranza Cava", "descrizione": "Un vuoto quieto ti riempie. Immune alla paura per 30 minuti." },
+      { "risorse": ["ala-falena", "occhio-corvo"], "nome": "Pozione del Volo Notturno", "descrizione": "Una volta, puoi abbandonare uno scontro senza poter essere inseguito." },
+      { "risorse": ["cuore-vermis", "radice-sanguinella"], "nome": "Pozione del Secondo Respiro", "descrizione": "Somministrata a un morente, lo riporta a 1 punto ferita." },
+      { "risorse": ["fiore-abisso", "occhio-corvo"], "nome": "Pozione dell'Occhio Abissale", "descrizione": "Per un istante l'Abisso ricambia lo sguardo. Puoi porre una domanda a un master sul luogo in cui ti trovi." }
+    ]
+  },
+  "unguenti": {
+    "nome": "Unguenti",
+    "descrizione": "Balsami da spalmare sulla pelle o sulle lame.",
+    "immagine": "images/risultati/unguento.svg",
+    "ricette": [
+      { "risorse": ["muschio-cinereo", "giglio-crepuscolo"], "nome": "Unguento Lenitivo", "descrizione": "Applicato su una ferita, cura 1 punto ferita. Può essere usato su altri." },
+      { "risorse": ["giglio-crepuscolo", "radice-sanguinella"], "nome": "Unguento Cicatrizzante", "descrizione": "Applicato su una ferita, ferma un'emorragia." },
+      { "risorse": ["radice-sanguinella", "scaglia-drake"], "nome": "Unguento di Scaglia", "descrizione": "La pelle si indurisce come squame. +1 armatura per uno scontro." },
+      { "risorse": ["sangue-ratto", "rovo-cavo"], "nome": "Unguento Venefico da Lama", "descrizione": "Da spalmare su un'arma. Il prossimo colpo andato a segno avvelena il bersaglio." },
+      { "risorse": ["fungo-lumescente", "muschio-cinereo"], "nome": "Unguento Luminoso", "descrizione": "Un oggetto o un'arma emana luce fredda per un'ora e rivela gli spettri vicini." },
+      { "risorse": ["zanna-lupo", "scaglia-drake"], "nome": "Unguento del Cacciatore", "descrizione": "Da spalmare su un'arma. +1 danno contro le bestie per uno scontro." },
+      { "risorse": ["ala-falena", "giglio-crepuscolo"], "nome": "Unguento del Passo Silente", "descrizione": "Per 10 minuti i tuoi passi non fanno rumore: non puoi essere sentito avvicinarti." },
+      { "risorse": ["occhio-corvo", "sangue-ratto"], "nome": "Unguento dell'Untore", "descrizione": "Il male scaccia il male. Cura una malattia o un'infezione." },
+      { "risorse": ["cuore-vermis", "muschio-cinereo"], "nome": "Unguento della Carne Ricucita", "descrizione": "La carne si richiude da sola. Cura completamente una ferita grave o un arto inutilizzabile." },
+      { "risorse": ["fiore-abisso", "scaglia-drake"], "nome": "Unguento dell'Abisso", "descrizione": "Da spalmare su un'arma. Per uno scontro colpisce le creature incorporee." },
+      { "risorse": ["rovo-cavo", "radice-sanguinella"], "nome": "Unguento Spinato", "descrizione": "La pelle si copre di spine invisibili. Il primo che ti colpisce in mischia subisce 1 danno." },
+      { "risorse": ["fungo-lumescente", "zanna-lupo"], "nome": "Unguento della Brina", "descrizione": "Da spalmare su un'arma. Il prossimo colpo infligge danno da gelo e rallenta il bersaglio." }
+    ]
+  },
+  "elisir": {
+    "nome": "Elisir",
+    "descrizione": "Distillati rari dagli effetti duraturi e misteriosi.",
+    "immagine": "images/risultati/elisir.svg",
+    "ricette": [
+      { "risorse": ["muschio-cinereo", "radice-sanguinella"], "nome": "Elisir della Fiamma Interiore", "descrizione": "Una brace che non si spegne. +1 punto ferita massimo fino alla fine dell'evento." },
+      { "risorse": ["giglio-crepuscolo", "ala-falena"], "nome": "Elisir dei Sogni Cinerei", "descrizione": "La prossima volta che dormi riceverai una visione. Avvisa un master." },
+      { "risorse": ["occhio-corvo", "fungo-lumescente"], "nome": "Elisir della Seconda Vista", "descrizione": "Fino all'alba vedi gli spiriti e puoi parlare con loro." },
+      { "risorse": ["giglio-crepuscolo", "occhio-corvo"], "nome": "Elisir del Crepuscolo Eterno", "descrizione": "Puoi porre tre domande a un cadavere, che risponderà con la verità." },
+      { "risorse": ["rovo-cavo", "giglio-crepuscolo"], "nome": "Elisir dell'Umanità Ritrovata", "descrizione": "Rimuove una maledizione o un livello di corruzione." },
+      { "risorse": ["muschio-cinereo", "scaglia-drake"], "nome": "Elisir della Brace Perenne", "descrizione": "Fino alla fine dell'evento sei immune al freddo e resistente al fuoco." },
+      { "risorse": ["radice-sanguinella", "zanna-lupo"], "nome": "Elisir della Caccia", "descrizione": "Per un'ora fiuti le tracce di chiunque tu abbia visto: un master ti indicherà la direzione." },
+      { "risorse": ["zanna-lupo", "ala-falena"], "nome": "Elisir della Bestia Notturna", "descrizione": "Fino all'alba ti muovi nell'oscurità come un lupo: +1 danno di notte, ma la luce del fuoco ti ferisce." },
+      { "risorse": ["scaglia-drake", "cuore-vermis"], "nome": "Elisir del Sangue di Drago", "descrizione": "Fino alla fine dell'evento sei immune a tutti i veleni." },
+      { "risorse": ["fiore-abisso", "cuore-vermis"], "nome": "Elisir del Non-Morto", "descrizione": "La prossima volta che muori ti rialzi dopo 5 minuti con 1 punto ferita. Ogni uso lascia un segno: avvisa un master." },
+      { "risorse": ["rovo-cavo", "fiore-abisso"], "nome": "Elisir della Promessa Infranta", "descrizione": "Spezza un giuramento magico o un vincolo che ti lega." },
+      { "risorse": ["sangue-ratto", "cuore-vermis"], "nome": "Elisir della Pestilenza Antica", "descrizione": "Un contagio dimenticato da secoli. Contatta un master prima di usarlo." }
+    ]
+  }
+}

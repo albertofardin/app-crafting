@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<radialGradient id="bg-zanna-lupo" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#80b0e0" stop-opacity=".35"/><stop offset=".7" stop-color="#140d08"/><stop offset="1" stop-color="#0a0604"/></radialGradient>
+<filter id="glow-zanna-lupo"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<circle cx="128" cy="128" r="124" fill="url(#bg-zanna-lupo)"/>
+<circle cx="128" cy="128" r="118" fill="none" stroke="#b8924a" stroke-width="3"/>
+<circle cx="128" cy="128" r="110" fill="none" stroke="#b8924a" stroke-width="1" stroke-dasharray="2 6" opacity=".7"/>
+<g filter="url(#glow-zanna-lupo)"><path d="M105 60C100 120 110 170 140 205 150 160 155 110 150 60z" fill="#e8eef5" stroke="#9ac0e8" stroke-width="3"/><path d="M105 60h45" stroke="#7a6a58" stroke-width="10" stroke-linecap="round"/><path d="M118 80C118 130 125 160 138 185" stroke="#b8cce0" stroke-width="3" fill="none"/></g>
+</svg>

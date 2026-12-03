@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<radialGradient id="bg-ala-falena" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#9a9080" stop-opacity=".35"/><stop offset=".7" stop-color="#140d08"/><stop offset="1" stop-color="#0a0604"/></radialGradient>
+<filter id="glow-ala-falena"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<circle cx="128" cy="128" r="124" fill="url(#bg-ala-falena)"/>
+<circle cx="128" cy="128" r="118" fill="none" stroke="#b8924a" stroke-width="3"/>
+<circle cx="128" cy="128" r="110" fill="none" stroke="#b8924a" stroke-width="1" stroke-dasharray="2 6" opacity=".7"/>
+<g filter="url(#glow-ala-falena)"><g fill="#8a8070" stroke="#d8d0c0" stroke-width="2"><path d="M128 120C100 60 50 60 55 110s45 30 73 10z"/><path d="M128 120C156 60 206 60 201 110s-45 30-73 10z"/><path d="M128 130C105 150 80 190 100 195s25-35 28-65z"/><path d="M128 130C151 150 176 190 156 195s-25-35-28-65z"/></g><g fill="#3a3028"><circle cx="90" cy="100" r="9"/><circle cx="166" cy="100" r="9"/></g><path d="M128 95v80" stroke="#3a3028" stroke-width="6" stroke-linecap="round"/></g>
+</svg>

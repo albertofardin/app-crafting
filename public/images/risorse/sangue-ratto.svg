@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<radialGradient id="bg-sangue-ratto" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#6a8a20" stop-opacity=".35"/><stop offset=".7" stop-color="#140d08"/><stop offset="1" stop-color="#0a0604"/></radialGradient>
+<filter id="glow-sangue-ratto"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<circle cx="128" cy="128" r="124" fill="url(#bg-sangue-ratto)"/>
+<circle cx="128" cy="128" r="118" fill="none" stroke="#b8924a" stroke-width="3"/>
+<circle cx="128" cy="128" r="110" fill="none" stroke="#b8924a" stroke-width="1" stroke-dasharray="2 6" opacity=".7"/>
+<g filter="url(#glow-sangue-ratto)"><path d="M128 50C150 95 175 120 175 155a47 47 0 0 1-94 0c0-35 25-60 47-105z" fill="#6a1a14" stroke="#a8c040" stroke-width="3"/><g fill="#a8c040"><circle cx="110" cy="160" r="8"/><circle cx="140" cy="140" r="5"/><circle cx="145" cy="172" r="6"/></g></g>
+</svg>

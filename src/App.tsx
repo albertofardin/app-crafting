@@ -1,0 +1,232 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import ConfirmModal, { PasswordModal } from "./components/Modal";
+import {
+  caricaDati,
+  risolvi,
+  tempoPreparazione,
+  trovaGiocatore,
+  trovaRisorsa,
+  type Dati,
+  type Esito,
+  type Giocatore,
+  type Risorsa,
+  type TipoEsito,
+} from "./lib/data";
+import { scriviLog } from "./lib/log";
+import { useNfc } from "./lib/useNfc";
+import Attesa from "./screens/Attesa";
+import Benvenuto from "./screens/Benvenuto";
+import Crafting from "./screens/Crafting";
+import Preparazione from "./screens/Preparazione";
+import Registro from "./screens/Registro";
+import Risultato from "./screens/Risultato";
+
+type Scansione = { tag: string; r: Risorsa };
+type Stato =
+  | { s: "attesa" }
+  | { s: "benvenuto"; g: Giocatore }
+  | { s: "crafting"; g: Giocatore; azione: string; risorse: Scansione[] }
+  | { s: "preparazione"; g: Giocatore; azione: string; risorse: Scansione[]; inizio: number; durata: number }
+  | { s: "risultato"; tipo: TipoEsito; esito: Esito }
+  | { s: "registro" };
+
+const ATTESA: Stato = { s: "attesa" };
+
+export default function App() {
+  const [dati, setDati] = useState<Dati>();
+  const [errore, setErrore] = useState<string>();
+  const [stato, setStato] = useState<Stato>(ATTESA);
+  const [conferma, setConferma] = useState(false);
+  const [password, setPassword] = useState(false);
+  const [toast, setToast] = useState<{ msg: string; k: number }>();
+  const ultimaAttivita = useRef(Date.now());
+
+  useEffect(() => {
+    caricaDati().then(setDati, e => setErrore(String(e)));
+  }, []);
+
+  // pre-carica tutte le immagini così finiscono nella cache offline
+  useEffect(() => {
+    if (!dati) return;
+    const urls = [
+      ...dati.risorse.map(r => r.immagine),
+      ...Object.values(dati.azioni).flatMap(a => [a.immagine, ...a.ricette.flatMap(r => r.immagine ?? [])]),
+      dati.config.maleodorante.immagine,
+      dati.config.fallimento.immagine,
+    ];
+    urls.forEach(u => fetch(u).catch(() => {}));
+  }, [dati]);
+
+  const avviso = (msg: string) => setToast({ msg, k: Date.now() });
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(undefined), 3500);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  // schermo sempre acceso (Screen Wake Lock), richiesto di nuovo quando la pagina torna visibile
+  useEffect(() => {
+    const lock = () => navigator.wakeLock?.request("screen").catch(() => {});
+    lock();
+    document.addEventListener("visibilitychange", lock);
+    return () => document.removeEventListener("visibilitychange", lock);
+  }, []);
+
+  // ritorno automatico all'attesa se il giocatore si allontana (non durante la preparazione)
+  useEffect(() => {
+    ultimaAttivita.current = Date.now();
+    if (!dati || !["benvenuto", "crafting", "risultato", "registro"].includes(stato.s)) return;
+    const tocco = () => (ultimaAttivita.current = Date.now());
+    window.addEventListener("pointerdown", tocco);
+    const t = setInterval(() => {
+      if (Date.now() - ultimaAttivita.current > dati.config.inattivitaSecondi * 1000) {
+        setConferma(false);
+        setStato(ATTESA);
+      }
+    }, 5000);
+    return () => {
+      window.removeEventListener("pointerdown", tocco);
+      clearInterval(t);
+    };
+  }, [stato, dati]);
+
+  useNfc(tag => {
+    if (!dati || conferma || password || stato.s === "registro") return;
+    ultimaAttivita.current = Date.now();
+    const g = trovaGiocatore(dati, tag);
+    const r = trovaRisorsa(dati, tag);
+
+    if (stato.s === "attesa" || stato.s === "benvenuto") {
+      if (g) return setStato({ s: "benvenuto", g });
+      return avviso(r ? "Prima avvicina il tuo cartellino personaggio" : "Cartellino non riconosciuto");
+    }
+    if (stato.s === "crafting" && stato.risorse.length < 2) {
+      if (!r) return avviso(g ? "Questo è un cartellino personaggio: avvicina una risorsa" : "Cartellino non riconosciuto");
+      if (stato.risorse.some(x => x.tag === tag)) return avviso("Hai già usato questo cartellino");
+      setStato({ ...stato, risorse: [...stato.risorse, { tag, r }] });
+    }
+  });
+
+  // dopo la seconda risorsa: un attimo per leggerla, poi si accende l'alambicco
+  useEffect(() => {
+    if (stato.s !== "crafting" || stato.risorse.length < 2 || !dati) return;
+    const t = setTimeout(
+      () =>
+        setStato({
+          ...stato,
+          s: "preparazione",
+          inizio: Date.now(),
+          durata: tempoPreparazione(dati, stato.g),
+        }),
+      1800
+    );
+    return () => clearTimeout(t);
+  }, [stato, dati]);
+
+  const log = (st: Extract<Stato, { s: "preparazione" }>, esito: VoceEsito) =>
+    scriviLog({
+      data: new Date().toISOString(),
+      giocatore: { id: st.g.id, nome: st.g.nome },
+      azione: st.azione,
+      risorse: st.risorse.map(x => ({ id: x.r.id, nome: x.r.nome, tag: x.tag })),
+      miscelatore: st.g.miscelatore,
+      maniVeloci: st.g.maniVeloci,
+      durataSecondi: Math.round((Date.now() - st.inizio) / 1000),
+      ...esito,
+    });
+
+  const fine = useCallback(() => {
+    if (stato.s !== "preparazione" || !dati) return;
+    const [a, b] = stato.risorse.map(x => x.r.id);
+    const { tipo, esito } = risolvi(dati, stato.g, stato.azione, a, b);
+    log(stato, { esito: tipo, risultato: tipo === "fallito" ? null : esito.nome });
+    setConferma(false);
+    setStato({ s: "risultato", tipo, esito });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stato, dati]);
+
+  const annulla = () => {
+    if (stato.s === "preparazione") log(stato, { esito: "annullato", risultato: null });
+    setConferma(false);
+    setStato(ATTESA);
+  };
+
+  if (errore)
+    return (
+      <div className="flex h-full items-center justify-center p-10 text-center text-fail">
+        Errore nel caricamento dei dati: {errore}
+      </div>
+    );
+  if (!dati) return null;
+
+  const titolo = "azione" in stato ? `${dati.azioni[stato.azione].nome} · ${stato.g.nome}` : "";
+
+  return (
+    <main className="relative h-full">
+      {stato.s === "attesa" && <Attesa onRegistro={() => setPassword(true)} />}
+      {stato.s === "registro" && <Registro dati={dati} onChiudi={() => setStato(ATTESA)} />}
+      {stato.s === "benvenuto" && (
+        <Benvenuto dati={dati} g={stato.g} onScegli={azione => setStato({ s: "crafting", g: stato.g, azione, risorse: [] })} />
+      )}
+      {stato.s === "crafting" && <Crafting titolo={titolo} risorse={stato.risorse.map(x => x.r)} />}
+      {stato.s === "preparazione" && (
+        <Preparazione
+          titolo={titolo}
+          risorse={stato.risorse.map(x => x.r)}
+          inizio={stato.inizio}
+          durata={stato.durata}
+          miscelatore={stato.g.miscelatore}
+          maniVeloci={stato.g.maniVeloci}
+          onFine={fine}
+        />
+      )}
+      {stato.s === "risultato" && <Risultato tipo={stato.tipo} esito={stato.esito} onFine={() => setStato(ATTESA)} />}
+
+      {stato.s !== "attesa" && stato.s !== "risultato" && stato.s !== "registro" && (
+        <button
+          onClick={() => setConferma(true)}
+          className="absolute left-4 top-4 rounded-lg border-2 border-border bg-card/80 px-5 py-2 font-title text-lg text-muted active:scale-95"
+        >
+          ← Indietro
+        </button>
+      )}
+
+      {toast && (
+        <div
+          key={toast.k}
+          className="pannello absolute bottom-8 left-1/2 -translate-x-1/2 border-fail/70 px-8 py-4 font-title text-xl text-fail animate-in fade-in slide-in-from-bottom-4"
+        >
+          {toast.msg}
+        </div>
+      )}
+
+      {password && (
+        <PasswordModal
+          open
+          password={dati.config.passwordRegistro}
+          onClose={() => setPassword(false)}
+          onSuccess={() => {
+            setPassword(false);
+            setStato({ s: "registro" });
+          }}
+        />
+      )}
+
+      <ConfirmModal
+        open={conferma}
+        title="Abbandonare il laboratorio?"
+        text={
+          stato.s === "preparazione"
+            ? "Il composto sta ancora ribollendo: se te ne vai ora la ricetta andrà perduta, insieme alle risorse."
+            : "Sei sicuro di voler annullare la ricetta in corso e tornare alla schermata iniziale?"
+        }
+        cancelLabel="Resta"
+        confirmLabel="Abbandona"
+        onClose={() => setConferma(false)}
+        onConfirm={annulla}
+      />
+    </main>
+  );
+}
+
+type VoceEsito = { esito: TipoEsito | "annullato"; risultato: string | null };

@@ -1,0 +1,110 @@
+[
+  {
+    "id": "muschio-cinereo",
+    "nfc": ["RES-01"],
+    "nome": "Muschio Cinereo",
+    "tipo": "vegetale",
+    "rarita": "comune",
+    "descrizione": "Cresce sulle lapidi dove la fiamma si è spenta. Al tatto sbriciola come cenere tiepida, e conserva un ricordo sbiadito di calore.",
+    "immagine": "images/risorse/muschio-cinereo.svg"
+  },
+  {
+    "id": "giglio-crepuscolo",
+    "nfc": ["RES-02"],
+    "nome": "Giglio del Crepuscolo",
+    "tipo": "vegetale",
+    "rarita": "non comune",
+    "descrizione": "Fiorisce solo nell'ora in cui il sole muore. I suoi petali violacei si chiudono se toccati da mani impure.",
+    "immagine": "images/risorse/giglio-crepuscolo.svg"
+  },
+  {
+    "id": "radice-sanguinella",
+    "nfc": ["RES-03"],
+    "nome": "Radice Sanguinella",
+    "tipo": "vegetale",
+    "rarita": "comune",
+    "descrizione": "Radice nodosa che affonda nei campi di battaglia dimenticati. Spezzata, trasuda una linfa rossa e densa come sangue.",
+    "immagine": "images/risorse/radice-sanguinella.svg"
+  },
+  {
+    "id": "fungo-lumescente",
+    "nfc": ["RES-04"],
+    "nome": "Fungo Lumescente",
+    "tipo": "vegetale",
+    "rarita": "non comune",
+    "descrizione": "Pallido fungo delle gallerie profonde. Brilla di una luce fredda che i minatori seguono, e che troppo spesso non li riporta indietro.",
+    "immagine": "images/risorse/fungo-lumescente.svg"
+  },
+  {
+    "id": "rovo-cavo",
+    "nfc": ["RES-05"],
+    "nome": "Spina di Rovo Cavo",
+    "tipo": "vegetale",
+    "rarita": "rara",
+    "descrizione": "Le spine di questo rovo sono vuote come ossa d'uccello. Si dice che i rovi cavi crescano dove un pellegrino ha perso la speranza.",
+    "immagine": "images/risorse/rovo-cavo.svg"
+  },
+  {
+    "id": "fiore-abisso",
+    "nfc": ["RES-06"],
+    "nome": "Fiore dell'Abisso",
+    "tipo": "vegetale",
+    "rarita": "leggendaria",
+    "descrizione": "Un fiore nero dal cuore vuoto, nato ai margini dell'Abisso. Guardarlo troppo a lungo fa dimenticare il proprio nome.",
+    "immagine": "images/risorse/fiore-abisso.svg"
+  },
+  {
+    "id": "scaglia-drake",
+    "nfc": ["RES-07"],
+    "nome": "Scaglia di Drake Avvizzito",
+    "tipo": "animale",
+    "rarita": "rara",
+    "descrizione": "Scaglia opaca di un drago minore morto di vecchiaia. Ancora calda, come se la creatura non avesse accettato la propria fine.",
+    "immagine": "images/risorse/scaglia-drake.svg"
+  },
+  {
+    "id": "occhio-corvo",
+    "nfc": ["RES-08"],
+    "nome": "Occhio di Corvo Tombale",
+    "tipo": "animale",
+    "rarita": "non comune",
+    "descrizione": "I corvi che nidificano nei cimiteri vedono ciò che i vivi non vedono. I loro occhi, essiccati, conservano un barlume di quella vista.",
+    "immagine": "images/risorse/occhio-corvo.svg"
+  },
+  {
+    "id": "sangue-ratto",
+    "nfc": ["RES-09"],
+    "nome": "Sangue di Ratto Pestilente",
+    "tipo": "animale",
+    "rarita": "comune",
+    "descrizione": "Raccolto nelle fogne del Borgo Infetto. Ribolle piano anche nella fiala chiusa, e chi lo maneggia senza guanti se ne pente.",
+    "immagine": "images/risorse/sangue-ratto.svg"
+  },
+  {
+    "id": "ala-falena",
+    "nfc": ["RES-10"],
+    "nome": "Ala di Falena Cinerina",
+    "tipo": "animale",
+    "rarita": "comune",
+    "descrizione": "Le falene cinerine danzano attorno ai falò spenti. Le loro ali lasciano sulle dita una polvere grigia che sa di sogno.",
+    "immagine": "images/risorse/ala-falena.svg"
+  },
+  {
+    "id": "zanna-lupo",
+    "nfc": ["RES-11"],
+    "nome": "Zanna di Lupo Spettrale",
+    "tipo": "animale",
+    "rarita": "rara",
+    "descrizione": "Strappata a un lupo che non proiettava ombra. È fredda come la brina e, di notte, a volte si sente ancora ringhiare.",
+    "immagine": "images/risorse/zanna-lupo.svg"
+  },
+  {
+    "id": "cuore-vermis",
+    "nfc": ["RES-12"],
+    "nome": "Cuore di Vermis",
+    "tipo": "animale",
+    "rarita": "leggendaria",
+    "descrizione": "Il cuore della grande larva che divora i morti nelle cripte. Batte ancora, lento, una volta ogni cento respiri.",
+    "immagine": "images/risorse/cuore-vermis.svg"
+  }
+]

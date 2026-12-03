@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<radialGradient id="bg-maleodorante" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#6a8a20" stop-opacity=".35"/><stop offset=".7" stop-color="#140d08"/><stop offset="1" stop-color="#0a0604"/></radialGradient>
+<filter id="glow-maleodorante"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<circle cx="128" cy="128" r="124" fill="url(#bg-maleodorante)"/>
+<circle cx="128" cy="128" r="118" fill="none" stroke="#b8924a" stroke-width="3"/>
+<circle cx="128" cy="128" r="110" fill="none" stroke="#b8924a" stroke-width="1" stroke-dasharray="2 6" opacity=".7"/>
+<g filter="url(#glow-maleodorante)"><path d="M112 55h32v40c30 12 48 38 48 68a64 64 0 0 1-128 0c0-30 18-56 48-68z" fill="#1a1410" stroke="#d8c090" stroke-width="4"/><path d="M72 160a56 56 0 0 0 112 0z" fill="#6a7a20"/><rect x="106" y="45" width="44" height="14" rx="4" fill="#7a5a38"/><circle cx="110" cy="175" r="6" fill="#fff" opacity=".4"/><g stroke="#9ab030" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"><path d="M110 40c-10-12 10-18 0-30"/><path d="M146 40c-10-12 10-18 0-30"/></g></g>
+</svg>
