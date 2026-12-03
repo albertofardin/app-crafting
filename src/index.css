@@ -2,16 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Palette. --primary è il colore d'accento: oro di default, poi diventa il
+   "colore" dell'arte scelta (ricette.json), impostato da App.tsx. */
 :root {
-  --bg: #120c08;
-  --fg: #eadfc4;
-  --primary: #c9a25a;
-  --card: #241910;
-  --muted: #9a8a6a;
-  --border: #5a4228;
-  --succ: #8fb860;
-  --fail: #c0503c;
-  --toxic: #9ab030;
+  --bg: #0b0911;
+  --fg: #f1ebe2;
+  --gold: #e6b85c;
+  --primary: var(--gold);
+  --card: #17131f;
+  --muted: #9d94ab;
+  --border: #342c40;
+  --succ: #5fe0a0;
+  --fail: #ff5f5f;
+  --toxic: #b4dc3c;
 }
 
 html,
@@ -21,26 +24,51 @@ body,
 }
 
 body {
-  @apply bg-bg font-body text-fg;
-  font-size: 22px;
-  background-image:
-    radial-gradient(ellipse at 50% 0%, rgb(201 162 90 / 0.14), transparent 60%),
-    radial-gradient(ellipse at 50% 100%, rgb(90 40 20 / 0.35), transparent 60%);
+  @apply bg-bg font-body text-fg antialiased;
+  font-size: 20px;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   overflow: hidden;
 }
 
-/* cornice "pergamena" */
-.pannello {
-  @apply rounded-xl border-2 border-border bg-card/90;
-  box-shadow:
-    inset 0 0 40px rgb(0 0 0 / 0.6),
-    0 0 0 1px rgb(201 162 90 / 0.15),
-    0 10px 30px rgb(0 0 0 / 0.5);
+/* sfondo: due bagliori che seguono il colore d'accento */
+main {
+  background-image:
+    radial-gradient(ellipse 80% 55% at 50% -10%, color-mix(in srgb, var(--primary) 22%, transparent), transparent 70%),
+    radial-gradient(ellipse 70% 50% at 50% 110%, rgb(110 60 200 / 0.18), transparent 70%);
+  transition: background-color 0.6s;
 }
 
+/* pannello in vetro */
+.pannello {
+  @apply rounded-3xl backdrop-blur-xl;
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.02));
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, rgb(255 255 255 / 0.08));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 24px 60px rgb(0 0 0 / 0.45);
+}
+
+/* titoli: Cinzel con riflesso dal bianco al colore d'accento */
 .titolo {
-  @apply font-title tracking-wider text-primary;
-  text-shadow: 0 0 18px rgb(201 162 90 / 0.35);
+  @apply font-title font-bold tracking-wide;
+  background: linear-gradient(180deg, #fff 10%, var(--primary) 120%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 24px color-mix(in srgb, var(--primary) 45%, transparent));
+}
+
+/* etichetta piccola maiuscola */
+.etichetta {
+  @apply font-body text-sm font-semibold uppercase tracking-[0.25em] text-muted;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

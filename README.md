@@ -16,10 +16,14 @@ bun run check-data # controlla i JSON dopo averli modificati
 |---|---|
 | `public/data/giocatori.json` | `nfc` (UID del cartellino), `miscelatore` (1-3: probabilità di riuscita), `maniVeloci` (1-3: tempo di preparazione), `azioni`: lista delle arti abilitate, es. `["pozioni", "elisir"]` |
 | `public/data/risorse.json` | 12 risorse: `nfc` è una lista (più copie fisiche dello stesso cartellino), `rarita`: comune / non comune / rara / leggendaria |
-| `public/data/ricette.json` | per ogni arte: nome, immagine di default e `ricette` (coppie di id risorsa, ordine indifferente; la stessa risorsa due volte è ammessa). Coppia assente → composto maleodorante |
+| `public/data/ricette.json` | per ogni arte: nome, immagine di default, `colore` (accento dell'app mentre si pratica quell'arte, es. `"#ff4d6d"`) e `ricette` (coppie di id risorsa, ordine indifferente; la stessa risorsa due volte è ammessa). Coppia assente → composto maleodorante |
 | `public/data/config.json` | `tempiManiVeloci` in secondi (lv1 900 = 15 min, lv2 600, lv3 300; uguale per tutte le arti), `probabilitaMiscelatore` (70 / 85 / 100 %), inattività prima del ritorno all'attesa, testi di maleodorante e fallimento, `passwordRegistro` |
 
-Immagini in `public/images/` (SVG, PNG, WebP: basta indicare il percorso nel JSON). Una nuova arte (es. fabbro) = nuova chiave in `ricette.json` + abilitarla nei giocatori.
+Immagini in `public/images/`: PNG quadrati con sfondo trasparente, consigliati 512×512. Per sostituirne una basta sovrascrivere il file con lo stesso nome; con un nome diverso va aggiornato il percorso nel JSON. `images/app/` contiene l'icona dell'app installata (192 e 512 px, sfondo pieno). Una nuova arte (es. fabbro) = nuova chiave in `ricette.json` + abilitarla nei giocatori.
+
+## Stile
+
+I colori di base sono in `src/index.css` (`:root`); il colore d'accento cambia con l'arte scelta (`colore` in `ricette.json`), oro nelle schermate di attesa e benvenuto. I colori delle rarità sono in `src/components/ResourceCard.tsx`. Font: Cinzel per i titoli, Manrope per i testi.
 
 ## NFC
 

@@ -1,21 +1,32 @@
 import { useEffect, useRef, useState } from "react";
+import Ampolla from "../components/Ampolla";
+import Livello from "../components/Livello";
 import type { Risorsa } from "../lib/data";
 
 interface Props {
-  titolo: string;
+  arte: string;
+  giocatore: string;
   risorse: Risorsa[];
   inizio: number;
   durata: number; // secondi
   miscelatore: number;
-  maniVeloci: number;
+  probabilita: number; // % di riuscita del miscelatore
   onFine: () => void;
 }
 
-const Preparazione = ({ titolo, risorse, inizio, durata, miscelatore, maniVeloci, onFine }: Props) => {
+const Ingrediente = ({ r }: { r: Risorsa }) => (
+  <div className="flex w-56 flex-col items-center gap-2">
+    <img src={r.immagine} alt="" className="h-32 w-32 animate-fluttua" />
+    <span className="text-lg font-semibold text-fg/80">{r.nome}</span>
+  </div>
+);
+
+const Preparazione = ({ arte, giocatore, risorse, inizio, durata, miscelatore, probabilita, onFine }: Props) => {
   const [now, setNow] = useState(Date.now());
   const fatto = useRef(false);
-  const trascorso = Math.min((now - inizio) / 1000, durata);
+  const trascorso = Math.min(Math.max((now - inizio) / 1000, 0), durata);
   const restano = Math.ceil(durata - trascorso);
+  const p = trascorso / durata;
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 250);
@@ -29,47 +40,45 @@ const Preparazione = ({ titolo, risorse, inizio, durata, miscelatore, maniVeloci
   }, [trascorso, durata, onFine]);
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-8 px-24 text-center">
-      <h1 className="titolo text-5xl">In preparazione della ricetta…</h1>
-      <p className="font-title text-xl text-muted">{titolo}</p>
-      <div className="flex items-center gap-6">
-        {risorse.map((r, i) => (
-          <div key={i} className="flex items-center gap-6">
-            {i > 0 && <span className="font-title text-4xl text-primary/70">+</span>}
-            <div className="flex flex-col items-center gap-1">
-              <img src={r.immagine} alt="" className="h-28 w-28 animate-pulse" />
-              <span className="font-title text-base">{r.nome}</span>
-            </div>
-          </div>
-        ))}
+    <div className="flex h-full flex-col items-center justify-center gap-6 px-24 text-center">
+      <div className="flex flex-col items-center gap-1">
+        <p className="etichetta">
+          {arte} · {giocatore}
+        </p>
+        <h1 className="titolo text-5xl">In preparazione della ricetta</h1>
       </div>
 
-      {/* "provetta" che si riempie */}
-      <div className="relative h-14 w-full max-w-4xl overflow-hidden rounded-full border-2 border-primary/70 bg-black/50 shadow-[inset_0_0_20px_rgb(0_0_0/0.8)]">
-        <div
-          className="relative h-full bg-gradient-to-r from-[#5a2a10] via-[#a8601a] to-[#e0a040] transition-[width] duration-300 ease-linear"
-          style={{ width: `${(trascorso / durata) * 100}%` }}
-        >
-          {[15, 40, 65, 85].map((l, i) => (
-            <span
-              key={l}
-              className="absolute bottom-1 h-2 w-2 rounded-full bg-[#ffe0a0] animate-bolle"
-              style={{ left: `${l}%`, animationDelay: `${i * 0.6}s` }}
-            />
-          ))}
+      <div className="flex items-center gap-6">
+        {risorse[0] && <Ingrediente r={risorse[0]} />}
+        <span className="text-4xl text-primary/60">→</span>
+        <div className="relative">
+          <span className="absolute inset-8 rounded-full bg-primary/30 blur-3xl" />
+          <Ampolla progresso={p} className="relative h-[34vh] drop-shadow-[0_0_30px_rgb(0_0_0/0.5)]" />
         </div>
-        <div className="pointer-events-none absolute inset-x-6 top-2 h-2 rounded-full bg-white/10" />
+        <span className="text-4xl text-primary/60">←</span>
+        {risorse[1] && <Ingrediente r={risorse[1]} />}
       </div>
-      <div className="flex w-full max-w-4xl justify-between font-title text-xl">
-        <span className="flex gap-8">
-          <span className="text-primary">Miscelatore lv{miscelatore}</span>
-          <span className="text-muted">Mani veloci lv{maniVeloci}</span>
-        </span>
-        <span className="tabular-nums">
-          {Math.floor(restano / 60)}:{String(restano % 60).padStart(2, "0")}
-        </span>
+
+      {/* barra di caricamento con riflesso che scorre */}
+      <div className="w-full max-w-4xl">
+        <div className="mb-3 flex items-end justify-between">
+          <span className="text-5xl font-extrabold tabular-nums">
+            {Math.floor(restano / 60)}:{String(restano % 60).padStart(2, "0")}
+          </span>
+          <span className="text-2xl font-semibold tabular-nums text-primary">{Math.floor(p * 100)}%</span>
+        </div>
+        <div className="h-5 overflow-hidden rounded-full bg-white/10">
+          <div
+            className="h-full rounded-full bg-primary shadow-[0_0_24px] shadow-primary transition-[width] duration-300 ease-linear"
+            style={{ width: `${p * 100}%` }}
+          >
+            <div className="h-full w-full rounded-full bg-[linear-gradient(115deg,transparent_25%,rgb(255_255_255/0.35)_25%,rgb(255_255_255/0.35)_50%,transparent_50%,transparent_75%,rgb(255_255_255/0.35)_75%)] bg-[length:40px_100%] animate-luccica" />
+          </div>
+        </div>
       </div>
-      <p className="italic text-muted">Non allontanarti dall'alambicco mentre il composto ribolle.</p>
+
+      <Livello nome="Miscelatore" lv={miscelatore} valore={`lv${miscelatore} · ${probabilita}% riuscita`} />
+      <p className="text-muted">Non allontanarti dall'alambicco mentre il composto ribolle.</p>
     </div>
   );
 };

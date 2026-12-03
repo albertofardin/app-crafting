@@ -20,7 +20,7 @@ const Shell = ({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
         className={cn(
-          "fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px]",
+          "fixed inset-0 z-50 bg-black/60 backdrop-blur-sm",
           "data-[state=open]:animate-in data-[state=closed]:animate-out",
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
         )}
@@ -59,7 +59,7 @@ const ConfirmModal = ({ open, title, text, confirmLabel, cancelLabel, onConfirm,
       <Btn variant="light" onClick={onClose}>
         {cancelLabel}
       </Btn>
-      <Btn className="border-fail bg-fail/15 text-fail shadow-none" onClick={onConfirm}>
+      <Btn variant="danger" onClick={onConfirm}>
         {confirmLabel}
       </Btn>
     </div>
@@ -95,7 +95,7 @@ export const PasswordModal = ({
           invia();
         }}
       >
-        <p className="mb-4 italic text-muted">Riservato ai master: inserisci la parola d'accesso.</p>
+        <p className="mb-4 text-muted">Riservato ai master: inserisci la parola d'accesso.</p>
         <input
           type="password"
           autoFocus
@@ -106,11 +106,11 @@ export const PasswordModal = ({
             setErrore(false);
           }}
           className={cn(
-            "mb-2 w-full rounded-lg border-2 bg-black/40 px-4 py-3 text-center font-title text-2xl tracking-widest text-fg outline-none focus:border-primary",
+            "mb-2 w-full rounded-2xl border bg-black/30 px-4 py-3 text-center text-2xl tracking-widest text-fg outline-none focus:border-primary",
             errore ? "border-fail" : "border-border"
           )}
         />
-        <p className="mb-6 h-7 font-title text-fail">{errore && "Parola d'accesso errata"}</p>
+        <p className="mb-6 h-7 font-semibold text-fail">{errore && "Parola d'accesso errata"}</p>
         <div className="flex justify-center gap-4">
           <Btn type="button" variant="light" onClick={onClose}>
             Annulla

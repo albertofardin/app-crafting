@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import Braci from "./components/Braci";
 import ConfirmModal, { PasswordModal } from "./components/Modal";
 import {
   caricaDati,
@@ -27,7 +28,7 @@ type Stato =
   | { s: "benvenuto"; g: Giocatore }
   | { s: "crafting"; g: Giocatore; azione: string; risorse: Scansione[] }
   | { s: "preparazione"; g: Giocatore; azione: string; risorse: Scansione[]; inizio: number; durata: number }
-  | { s: "risultato"; tipo: TipoEsito; esito: Esito }
+  | { s: "risultato"; azione?: string; tipo: TipoEsito; esito: Esito }
   | { s: "registro" };
 
 const ATTESA: Stato = { s: "attesa" };
@@ -165,7 +166,7 @@ export default function App() {
     const { tipo, esito } = risolvi(dati, stato.g, stato.azione, a, b);
     log(stato, { esito: tipo, risultato: tipo === "fallito" ? null : esito.nome });
     setConferma(false);
-    setStato({ s: "risultato", tipo, esito });
+    setStato({ s: "risultato", azione: stato.azione, tipo, esito });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stato, dati]);
 
@@ -183,24 +184,30 @@ export default function App() {
     );
   if (!dati) return null;
 
-  const titolo = "azione" in stato ? `${dati.azioni[stato.azione].nome} · ${stato.g.nome}` : "";
+  // colore d'accento: quello dell'arte in corso (ricette.json), altrimenti oro
+  const arte = "azione" in stato && stato.azione ? dati.azioni[stato.azione] : undefined;
+  const accento = { "--primary": arte?.colore ?? "var(--gold)" } as CSSProperties;
 
   return (
-    <main className="relative h-full">
+    <main className="relative h-full" style={accento}>
+      <Braci />
       {stato.s === "attesa" && <Attesa onRegistro={() => setPassword(true)} />}
       {stato.s === "registro" && <Registro dati={dati} onChiudi={() => setStato(ATTESA)} />}
       {stato.s === "benvenuto" && (
         <Benvenuto dati={dati} g={stato.g} onScegli={azione => setStato({ s: "crafting", g: stato.g, azione, risorse: [] })} />
       )}
-      {stato.s === "crafting" && <Crafting titolo={titolo} risorse={stato.risorse.map(x => x.r)} />}
+      {stato.s === "crafting" && (
+        <Crafting arte={arte?.nome ?? ""} giocatore={stato.g.nome} risorse={stato.risorse.map(x => x.r)} />
+      )}
       {stato.s === "preparazione" && (
         <Preparazione
-          titolo={titolo}
+          arte={arte?.nome ?? ""}
+          giocatore={stato.g.nome}
           risorse={stato.risorse.map(x => x.r)}
           inizio={stato.inizio}
           durata={stato.durata}
           miscelatore={stato.g.miscelatore}
-          maniVeloci={stato.g.maniVeloci}
+          probabilita={dati.config.probabilitaMiscelatore[stato.g.miscelatore] ?? 100}
           onFine={fine}
         />
       )}
@@ -209,7 +216,7 @@ export default function App() {
       {stato.s !== "attesa" && stato.s !== "risultato" && stato.s !== "registro" && (
         <button
           onClick={() => setConferma(true)}
-          className="absolute left-4 top-4 rounded-lg border-2 border-border bg-card/80 px-5 py-2 font-title text-lg text-muted active:scale-95"
+          className="absolute left-5 top-5 z-10 rounded-full border border-white/10 bg-white/5 px-6 py-2.5 text-lg font-semibold text-fg/80 backdrop-blur transition active:scale-95"
         >
           ← Indietro
         </button>
@@ -218,7 +225,7 @@ export default function App() {
       {toast && (
         <div
           key={toast.k}
-          className="pannello absolute bottom-8 left-1/2 -translate-x-1/2 border-fail/70 px-8 py-4 font-title text-xl text-fail animate-in fade-in slide-in-from-bottom-4"
+          className="pannello absolute bottom-8 left-1/2 z-10 -translate-x-1/2 rounded-full !border-fail/60 px-8 py-4 text-xl font-semibold text-fail animate-in fade-in slide-in-from-bottom-4"
         >
           {toast.msg}
         </div>

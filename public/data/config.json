@@ -5,12 +5,12 @@
   "maleodorante": {
     "nome": "Composto maleodorante",
     "descrizione": "Una poltiglia torbida che emana un fetore di palude e cripta. Nessuno sa cosa faccia davvero: contatta un master se decidi di usarla.",
-    "immagine": "images/risultati/maleodorante.svg"
+    "immagine": "images/risultati/maleodorante.png"
   },
   "fallimento": {
     "nome": "Il composto è andato perduto",
     "descrizione": "Il tuo miscelatore ha ceduto: il composto si è rappreso in cenere e le risorse sono andate perse. Non sei riuscito a produrre nulla. Riprova con altre risorse.",
-    "immagine": "images/risultati/fallimento.svg"
+    "immagine": "images/risultati/fallimento.png"
   },
   "passwordRegistro": "admin"
 }

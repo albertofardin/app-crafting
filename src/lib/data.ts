@@ -38,6 +38,7 @@ export interface Azione {
   nome: string;
   descrizione: string;
   immagine: string;
+  colore?: string; // colore d'accento dell'app quando si pratica quest'arte (es. "#ff4d6d")
   ricette: Ricetta[];
 }
 

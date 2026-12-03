@@ -59,7 +59,8 @@ const Registro = ({ dati, onChiudi }: { dati: Dati; onChiudi: () => void }) => {
           Scarica JSON
         </Btn>
         <Btn
-          className="border-fail bg-fail/15 py-2 text-lg text-fail shadow-none"
+          variant="danger"
+          className="py-2 text-lg"
           onClick={() => setConferma(true)}
           disabled={!voci.length}
         >
@@ -67,11 +68,11 @@ const Registro = ({ dati, onChiudi }: { dati: Dati; onChiudi: () => void }) => {
         </Btn>
       </header>
 
-      <div className="flex flex-wrap items-center gap-3 font-title text-base">
+      <div className="flex flex-wrap items-center gap-3 text-base font-semibold">
         <button
           onClick={() => setEsito(undefined)}
           className={cn(
-            "rounded-full border-2 px-4 py-1",
+            "rounded-full border px-4 py-1",
             !esito ? "border-primary bg-primary/15 text-primary" : "border-border text-muted"
           )}
         >
@@ -81,7 +82,7 @@ const Registro = ({ dati, onChiudi }: { dati: Dati; onChiudi: () => void }) => {
           <button
             key={e}
             onClick={() => setEsito(esito === e ? undefined : e)}
-            className={cn("rounded-full border-2 px-4 py-1", ESITI[e].cls, esito === e && "bg-white/10")}
+            className={cn("rounded-full border px-4 py-1", ESITI[e].cls, esito === e && "bg-white/10")}
           >
             {ESITI[e].label} · {conta(e)}
           </button>
@@ -89,7 +90,7 @@ const Registro = ({ dati, onChiudi }: { dati: Dati; onChiudi: () => void }) => {
         <select
           value={giocatore}
           onChange={e => setGiocatore(e.target.value)}
-          className="ml-auto rounded-lg border-2 border-border bg-card px-4 py-1 text-fg outline-none"
+          className="ml-auto rounded-full border border-white/10 bg-card px-4 py-1.5 text-fg outline-none"
         >
           <option value="">Tutti i giocatori</option>
           {giocatori.map(([id, nome]) => (
@@ -103,7 +104,7 @@ const Registro = ({ dati, onChiudi }: { dati: Dati; onChiudi: () => void }) => {
       <div className="pannello min-h-0 flex-1 overflow-auto select-text">
         {visibili.length ? (
           <table className="w-full text-left text-lg">
-            <thead className="sticky top-0 bg-card font-title text-sm uppercase tracking-wider text-muted">
+            <thead className="etichetta sticky top-0 bg-card">
               <tr className="[&>th]:px-4 [&>th]:py-3">
                 <th>Data e ora</th>
                 <th>Giocatore</th>
@@ -126,7 +127,7 @@ const Registro = ({ dati, onChiudi }: { dati: Dati; onChiudi: () => void }) => {
                     {v.maniVeloci != null && ` · V${v.maniVeloci}`}
                   </td>
                   <td>
-                    <span className={cn("rounded-full border px-3 font-title text-sm", ESITI[v.esito].cls)}>
+                    <span className={cn("rounded-full border px-3 text-sm font-semibold", ESITI[v.esito].cls)}>
                       {ESITI[v.esito].voce}
                     </span>
                   </td>
@@ -136,7 +137,7 @@ const Registro = ({ dati, onChiudi }: { dati: Dati; onChiudi: () => void }) => {
             </tbody>
           </table>
         ) : (
-          <p className="flex h-full items-center justify-center text-2xl italic text-muted">
+          <p className="flex h-full items-center justify-center text-2xl text-muted">
             {voci.length ? "Nessuna voce per questo filtro." : "Il registro è vuoto."}
           </p>
         )}

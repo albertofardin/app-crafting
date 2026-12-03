@@ -2,7 +2,8 @@
   "pozioni": {
     "nome": "Pozioni",
     "descrizione": "Intrugli da bere, dall'effetto immediato.",
-    "immagine": "images/risultati/pozione.svg",
+    "immagine": "images/risultati/pozione.png",
+    "colore": "#ff4d6d",
     "ricette": [
       { "risorse": ["muschio-cinereo", "radice-sanguinella"], "nome": "Pozione di Brace Vitale", "descrizione": "Un calore rosso si diffonde nel petto. Cura 2 punti ferita." },
       { "risorse": ["muschio-cinereo", "muschio-cinereo"], "nome": "Pozione Cinerea Diluita", "descrizione": "Sa di fuliggine e di casa perduta. Cura 1 punto ferita." },
@@ -21,7 +22,8 @@
   "unguenti": {
     "nome": "Unguenti",
     "descrizione": "Balsami da spalmare sulla pelle o sulle lame.",
-    "immagine": "images/risultati/unguento.svg",
+    "immagine": "images/risultati/unguento.png",
+    "colore": "#ffa94d",
     "ricette": [
       { "risorse": ["muschio-cinereo", "giglio-crepuscolo"], "nome": "Unguento Lenitivo", "descrizione": "Applicato su una ferita, cura 1 punto ferita. Può essere usato su altri." },
       { "risorse": ["giglio-crepuscolo", "radice-sanguinella"], "nome": "Unguento Cicatrizzante", "descrizione": "Applicato su una ferita, ferma un'emorragia." },
@@ -40,7 +42,8 @@
   "elisir": {
     "nome": "Elisir",
     "descrizione": "Distillati rari dagli effetti duraturi e misteriosi.",
-    "immagine": "images/risultati/elisir.svg",
+    "immagine": "images/risultati/elisir.png",
+    "colore": "#4db8ff",
     "ricette": [
       { "risorse": ["muschio-cinereo", "radice-sanguinella"], "nome": "Elisir della Fiamma Interiore", "descrizione": "Una brace che non si spegne. +1 punto ferita massimo fino alla fine dell'evento." },
       { "risorse": ["giglio-crepuscolo", "ala-falena"], "nome": "Elisir dei Sogni Cinerei", "descrizione": "La prossima volta che dormi riceverai una visione. Avvisa un master." },
