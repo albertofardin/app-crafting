@@ -2,7 +2,10 @@
 // cache; tutto il resto (app, font, immagini) dalla cache, aggiornata in
 // background. All'installazione mette in cache tutti i file elencati in
 // precache.json (generato dalla build): basta un solo avvio online.
-const CACHE = "alchimia-v2";
+// Il nome della cache cambia a ogni build (lo scrive vite.config.ts): così il
+// browser vede un service worker nuovo, scarica tutta la nuova versione in una
+// cache nuova e solo dopo cancella la vecchia. Mai metà vecchia e metà nuova.
+const CACHE = "__CACHE__";
 
 self.addEventListener("install", e => {
   e.waitUntil(

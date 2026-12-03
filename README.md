@@ -30,7 +30,22 @@ Gli UID vengono confrontati ignorando maiuscole, spazi e `:`. Per scoprire l'UID
 
 ## Offline
 
-Va servita una prima volta da HTTPS (o localhost) per registrare il service worker: al primo avvio mette in cache tutti i file della build (elenco in `dist/precache.json`, generato da `bun run build`), poi funziona senza rete. Conviene installarla come app ("Aggiungi a schermata Home") per averla a schermo intero. I JSON in `data/` vengono riletti dalla rete quando c'è, quindi le modifiche ai dati arrivano al primo avvio online.
+1. Con il tablet **online**, apri il sito pubblicato (`https://albertofardin.github.io/app-crafting/`) in Chrome.
+2. Aspetta qualche secondo: al primo avvio il service worker scarica tutti i file della build (elenco in `dist/precache.json`).
+3. Menu ⋮ → **Aggiungi a schermata Home / Installa app**: si apre a schermo intero e in orizzontale.
+4. Da qui in poi funziona **senza rete**: puoi scollegare il Wi-Fi.
+
+Per verificare: metti il tablet in modalità aereo, chiudi l'app e riaprila dall'icona.
+
+**Aggiornamenti** (codice, dati, immagini): basta riaprire l'app con la rete attiva. I JSON in `data/` vengono riletti subito; il resto della nuova versione viene scaricato in background tutto insieme e compare alla riapertura successiva. Il numero di versione (`version` in `package.json`) è scritto in piccolo in alto a destra nella schermata di benvenuto.
+
+Se il tablet si ricarica o si spegne durante una preparazione, alla riapertura la barra riprende dal punto giusto (o mostra subito il risultato se il tempo è già scaduto).
+
+## Pubblicazione (GitHub Pages)
+
+A ogni push su `main` il workflow `.github/workflows/pages.yml` controlla i dati (`check-data`), fa la build e pubblica `dist/` su GitHub Pages. Se i JSON hanno errori la pubblicazione si ferma e il sito resta alla versione precedente.
+
+Da fare una volta sola: su GitHub, **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
 ## Registro
 

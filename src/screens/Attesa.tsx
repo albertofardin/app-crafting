@@ -6,7 +6,9 @@ const Attesa = ({ onRegistro }: { onRegistro: () => void }) => (
       <div className="absolute inset-4 rounded-full border-2 border-primary/60" />
       <img src="images/risultati/pozione.svg" alt="" className="h-40 w-40" />
     </div>
-    <p className="font-title text-2xl tracking-wider">Avvicina il tuo cartellino al lettore</p>
+    <p className="font-title text-2xl tracking-wider">
+      Avvicina il tuo ricettario al lettore
+    </p>
     <p className="max-w-xl italic text-muted">
       Solo chi conosce l'arte può accendere questi alambicchi.
     </p>

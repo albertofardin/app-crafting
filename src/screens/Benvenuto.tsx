@@ -5,6 +5,7 @@ const Benvenuto = ({ dati, g, onScegli }: { dati: Dati; g: Giocatore; onScegli: 
   const azioni = g.azioni.filter(a => dati.azioni[a]);
   return (
     <div className="flex h-full flex-col items-center justify-center gap-10 px-16 text-center">
+      <span className="absolute right-4 top-4 font-title text-sm text-muted/60">v{__APP_VERSION__}</span>
       <div>
         <p className="font-title text-xl uppercase tracking-[0.3em] text-muted">Benvenuto</p>
         <h1 className="titolo text-6xl">{g.nome}</h1>

@@ -32,10 +32,34 @@ type Stato =
 
 const ATTESA: Stato = { s: "attesa" };
 
+// Preparazione e risultato sopravvivono a un ricaricamento della pagina:
+// "inizio" è un orario assoluto, quindi la barra riprende dal punto giusto
+// (e se il tempo è già scaduto si passa subito al risultato).
+const IN_CORSO = "crafting-in-corso";
+const ripristina = (): Stato => {
+  try {
+    const s = JSON.parse(localStorage.getItem(IN_CORSO) ?? "null");
+    if (s?.s === "preparazione" || s?.s === "risultato") return s;
+  } catch {
+    // salvataggio illeggibile: si riparte dall'attesa
+  }
+  return ATTESA;
+};
+
 export default function App() {
   const [dati, setDati] = useState<Dati>();
   const [errore, setErrore] = useState<string>();
-  const [stato, setStato] = useState<Stato>(ATTESA);
+  const [stato, setStato] = useState<Stato>(ripristina);
+
+  useEffect(() => {
+    try {
+      if (stato.s === "preparazione" || stato.s === "risultato")
+        localStorage.setItem(IN_CORSO, JSON.stringify(stato));
+      else localStorage.removeItem(IN_CORSO);
+    } catch (e) {
+      console.error("Stato non salvato", e);
+    }
+  }, [stato]);
   const [conferma, setConferma] = useState(false);
   const [password, setPassword] = useState(false);
   const [toast, setToast] = useState<{ msg: string; k: number }>();
