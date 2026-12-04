@@ -108,7 +108,7 @@ const Logbook = ({ data, onClose }: { data: Data; onClose: () => void }) => {
               <tr className="[&>th]:px-4 [&>th]:py-3">
                 <th>Data e ora</th>
                 <th>Giocatore</th>
-                <th>Arte</th>
+                <th>Talento</th>
                 <th>Risorse</th>
                 <th>Liv.</th>
                 <th>Esito</th>
@@ -120,7 +120,7 @@ const Logbook = ({ data, onClose }: { data: Data; onClose: () => void }) => {
                 <tr key={i} className="border-t border-border/50 align-top [&>td]:px-4 [&>td]:py-2">
                   <td className="whitespace-nowrap tabular-nums text-muted">{dateTime(v.date)}</td>
                   <td>{v.player.name}</td>
-                  <td>{data.actions[v.action]?.name ?? v.action}</td>
+                  <td>{data.talents[v.talent]?.name ?? v.talent}</td>
                   <td>{v.resources.map(r => r.name).join(" + ")}</td>
                   <td className="whitespace-nowrap text-base text-muted" title="Precisione / Velocità">
                     P{v.precision}

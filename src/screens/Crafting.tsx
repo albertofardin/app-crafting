@@ -1,11 +1,11 @@
 import ResourceCard from "../components/ResourceCard";
 import type { Resource } from "../lib/data";
 
-const Crafting = ({ action, player, resources }: { action: string; player: string; resources: Resource[] }) => (
+const Crafting = ({ talent, player, resources }: { talent: string; player: string; resources: Resource[] }) => (
   <div className="flex h-full flex-col items-center justify-center gap-6 py-8">
     <div className="flex flex-col items-center gap-1">
       <p className="label">{player}</p>
-      <h1 className="title text-5xl">{action}</h1>
+      <h1 className="title text-5xl">{talent}</h1>
     </div>
     <div className="flex h-[72vh] gap-8">
       <ResourceCard n={1} resource={resources[0]} />

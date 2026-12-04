@@ -5,7 +5,7 @@ import type { Resource } from "../lib/data";
 import { speedLabel } from "../lib/data";
 
 interface Props {
-  action: string;
+  talent: string;
   player: string;
   resources: Resource[];
   start: number;
@@ -24,7 +24,7 @@ const Ingredient = ({ r }: { r: Resource }) => (
   </div>
 );
 
-const Brewing = ({ action, player, resources, start, duration, precision, chance, speed, factor, onDone }: Props) => {
+const Brewing = ({ talent, player, resources, start, duration, precision, chance, speed, factor, onDone }: Props) => {
   const [now, setNow] = useState(Date.now());
   const done = useRef(false);
   const elapsed = Math.min(Math.max((now - start) / 1000, 0), duration);
@@ -46,7 +46,7 @@ const Brewing = ({ action, player, resources, start, duration, precision, chance
     <div className="flex h-full flex-col items-center justify-center gap-6 px-24 text-center">
       <div className="flex flex-col items-center gap-1">
         <p className="label">
-          {action} · {player}
+          {talent} · {player}
         </p>
         <h1 className="title text-5xl">In preparazione della ricetta</h1>
       </div>

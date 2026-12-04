@@ -5,7 +5,7 @@
     "nfc": "PG-001",
     "precision": 2,
     "speed": 2,
-    "actions": ["potions", "ointments"]
+    "talents": ["potions", "ointments"]
   },
   {
     "id": "fratello-aldric",
@@ -13,14 +13,14 @@
     "nfc": "PG-002",
     "precision": 1,
     "speed": 1,
-    "actions": ["ointments", "elixirs"]
+    "talents": ["ointments", "elixirs"]
   },
   {
     "id": "morwen",
-    "name": "Morwen la Cinerea",
+    "name": "Barrabas Black",
     "nfc": "PG-003",
     "precision": 3,
     "speed": 3,
-    "actions": ["potions", "ointments", "elixirs"]
+    "talents": ["potions", "ointments", "elixirs"]
   }
 ]

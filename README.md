@@ -14,9 +14,9 @@ bun run check-data # controlla i JSON dopo averli modificati
 
 | File | Contenuto |
 |---|---|
-| `public/data/players.json` | `nfc` (UID del cartellino), `precision` (1-3: probabilità di riuscita), `speed` (1-3: riduce i tempi), `actions`: arti apprese, es. `["potions", "elixirs"]` (le altre compaiono bloccate) |
+| `public/data/players.json` | `nfc` (UID del cartellino), `precision` (1-3: probabilità di riuscita), `speed` (1-3: riduce i tempi), `talents`: talenti appresi, es. `["potions", "elixirs"]` (gli altri compaiono bloccati) |
 | `public/data/resources.json` | 12 risorse: `nfc` è una lista (più copie fisiche dello stesso cartellino), `type`: vegetale / animale, `rarity`: comune / non comune / rara / leggendaria |
-| `public/data/recipes.json` | per ogni arte (`potions`, `ointments`, `elixirs`): `name`, `image` di default, `color` (accento dell'app mentre si pratica quell'arte, es. `"#ff4d6d"`), `minutes` (tempo di preparazione a velocità 1) e `recipes` (coppie di id risorsa, ordine indifferente; la stessa risorsa due volte è ammessa). Coppia assente → composto maleodorante |
+| `public/data/talents.json` | per ogni talento (`potions`, `ointments`, `elixirs`): `name`, `image` di default, `color` (accento dell'app mentre si pratica quell'arte, es. `"#ff4d6d"`), `minutes` (tempo di preparazione a velocità 1) e `recipes` (coppie di id risorsa, ordine indifferente; la stessa risorsa due volte è ammessa). Coppia assente → composto maleodorante |
 | `public/data/config.json` | `successChance`: % di riuscita per livello di precisione (70 / 85 / 100); `speedFactor`: moltiplicatore dei tempi per livello di velocità (1 = tempo normale, 0.75 = −25% tempo, 0.5 = −50% tempo); `idleSeconds` prima del ritorno all'attesa; testi di `stinky` (maleodorante) e `failure` (fallimento); `logPassword` |
 
 Tempo di preparazione = `minutes` dell'arte × `speedFactor` del giocatore. Con i valori attuali:
@@ -27,7 +27,7 @@ Tempo di preparazione = `minutes` dell'arte × `speedFactor` del giocatore. Con 
 | 2 (−25% tempo) | 3:45 | 7:30 | 11:15 |
 | 3 (−50% tempo) | 2:30 | 5 min | 7:30 |
 
-Immagini in `public/images/`: PNG quadrati con sfondo trasparente, consigliati 512×512. Per sostituirne una basta sovrascrivere il file con lo stesso nome; con un nome diverso va aggiornato il percorso nel JSON. `images/app/` contiene l'icona dell'app installata (192 e 512 px, sfondo pieno). Una nuova arte (es. fabbro) = nuova chiave in `recipes.json` + abilitarla nei giocatori.
+Immagini in `public/images/`: PNG quadrati con sfondo trasparente, consigliati 512×512. Per sostituirne una basta sovrascrivere il file con lo stesso nome; con un nome diverso va aggiornato il percorso nel JSON. `images/app/` contiene l'icona dell'app installata (192 e 512 px, sfondo pieno). Una nuova arte (es. fabbro) = nuova chiave in `talents.json` + abilitarla nei giocatori.
 
 ### Scontornare immagini con sfondo scuro
 
@@ -56,7 +56,7 @@ Le icone dell'app (`public/images/app/icona-192.png` e `icona-512.png`) si rigen
 
 ## Stile
 
-I colori di base sono in `src/index.css` (`:root`); il colore d'accento cambia con l'arte scelta (`color` in `recipes.json`), oro nelle schermate di attesa e benvenuto. I colori delle rarità sono in `src/components/ResourceCard.tsx`. Font: Cinzel per i titoli, Manrope per i testi.
+I colori di base sono in `src/index.css` (`:root`); il colore d'accento cambia con l'arte scelta (`color` in `talents.json`), oro nelle schermate di attesa e benvenuto. I colori delle rarità sono in `src/components/ResourceCard.tsx`. Font: Cinzel per i titoli, Manrope per i testi.
 
 ## NFC
 

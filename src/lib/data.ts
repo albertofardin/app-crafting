@@ -18,7 +18,7 @@ export interface Player {
   nfc: string;
   precision: number; // 1, 2 o 3: probabilità di riuscita
   speed: number; // 1, 2 o 3: riduce il tempo di preparazione
-  actions: string[]; // id delle arti apprese (potions, ointments, elixirs…)
+  talents: string[]; // id dei talenti appresi (potions, ointments, elixirs…)
 }
 
 export interface Outcome {
@@ -34,7 +34,7 @@ export interface Recipe {
   image?: string; // se assente usa l'immagine dell'arte
 }
 
-export interface Action {
+export interface Talent {
   name: string;
   description: string;
   image: string;
@@ -56,7 +56,7 @@ export interface Data {
   config: Config;
   players: Player[];
   resources: Resource[];
-  actions: Record<string, Action>;
+  talents: Record<string, Talent>;
 }
 
 export type OutcomeType = "success" | "stinky" | "failure";
@@ -72,10 +72,10 @@ const load = async (file: string) => {
 };
 
 export async function loadData(): Promise<Data> {
-  const [config, players, resources, actions] = await Promise.all(
-    ["config", "players", "resources", "recipes"].map(load)
+  const [config, players, resources, talents] = await Promise.all(
+    ["config", "players", "resources", "talents"].map(load)
   );
-  return { config, players, resources, actions };
+  return { config, players, resources, talents };
 }
 
 export const findPlayer = (d: Data, tag: string) => d.players.find(p => normalizeTag(p.nfc) === tag);
@@ -88,8 +88,8 @@ export const successChance = (d: Data, p: Player) => d.config.successChance[p.pr
 export const speedFactor = (d: Data, p: Player) => d.config.speedFactor[p.speed] ?? d.config.speedFactor[1] ?? 1;
 
 // Durata dell'arte (minuti) ridotta dalla velocità del giocatore, in secondi.
-export const brewingSeconds = (d: Data, p: Player, action: string) =>
-  Math.round(d.actions[action].minutes * 60 * speedFactor(d, p));
+export const brewingSeconds = (d: Data, p: Player, talent: string) =>
+  Math.round(d.talents[talent].minutes * 60 * speedFactor(d, p));
 
 // bonus della velocità, parallelo a "85% riuscita": "tempo normale", "−25% tempo", "−50% tempo"
 export const speedLabel = (factor: number) =>
@@ -101,23 +101,23 @@ export const formatMinutes = (seconds: number) =>
     : `${seconds / 60} min`;
 
 // L'ordine delle risorse non conta.
-export const findRecipe = (action: Action, a: string, b: string) =>
-  action.recipes.find(({ resources: [x, y] }) => (x === a && y === b) || (x === b && y === a));
+export const findRecipe = (talent: Talent, a: string, b: string) =>
+  talent.recipes.find(({ resources: [x, y] }) => (x === a && y === b) || (x === b && y === a));
 
 export function resolve(
   d: Data,
   p: Player,
-  actionId: string,
+  talentId: string,
   a: string,
   b: string,
   rnd = Math.random()
 ): { type: OutcomeType; outcome: Outcome } {
   if (rnd * 100 >= successChance(d, p)) return { type: "failure", outcome: d.config.failure };
-  const action = d.actions[actionId];
-  const r = findRecipe(action, a, b);
+  const talent = d.talents[talentId];
+  const r = findRecipe(talent, a, b);
   if (!r) return { type: "stinky", outcome: d.config.stinky };
   return {
     type: "success",
-    outcome: { name: r.name, description: r.description, image: r.image ?? action.image },
+    outcome: { name: r.name, description: r.description, image: r.image ?? talent.image },
   };
 }

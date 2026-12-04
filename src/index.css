@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* Palette. --primary è il colore d'accento: oro di default, poi diventa il
-   "colore" dell'arte scelta (recipes.json), impostato da App.tsx. */
+   "colore" dell'arte scelta (talents.json), impostato da App.tsx. */
 :root {
   --bg: #0b0911;
   --fg: #f1ebe2;

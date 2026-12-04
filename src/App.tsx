@@ -28,9 +28,9 @@ type Scan = { tag: string; r: Resource };
 type State =
   | { s: "idle" }
   | { s: "welcome"; player: Player }
-  | { s: "crafting"; player: Player; action: string; scans: Scan[] }
-  | { s: "brewing"; player: Player; action: string; scans: Scan[]; start: number; duration: number }
-  | { s: "result"; action?: string; type: OutcomeType; outcome: Outcome }
+  | { s: "crafting"; player: Player; talent: string; scans: Scan[] }
+  | { s: "brewing"; player: Player; talent: string; scans: Scan[]; start: number; duration: number }
+  | { s: "result"; talent?: string; type: OutcomeType; outcome: Outcome }
   | { s: "logbook" };
 
 const IDLE: State = { s: "idle" };
@@ -42,7 +42,7 @@ const IN_PROGRESS = "crafting-in-progress";
 const restore = (): State => {
   try {
     const s = JSON.parse(localStorage.getItem(IN_PROGRESS) ?? "null");
-    if (s?.s === "brewing" || s?.s === "result") return s;
+    if ((s?.s === "brewing" && s.talent) || s?.s === "result") return s;
   } catch {
     // salvataggio illeggibile: si riparte dall'attesa
   }
@@ -76,7 +76,7 @@ export default function App() {
     if (!data) return;
     const urls = [
       ...data.resources.map(r => r.image),
-      ...Object.values(data.actions).flatMap(a => [a.image, ...a.recipes.flatMap(r => r.image ?? [])]),
+      ...Object.values(data.talents).flatMap(a => [a.image, ...a.recipes.flatMap(r => r.image ?? [])]),
       data.config.stinky.image,
       data.config.failure.image,
     ];
@@ -142,7 +142,7 @@ export default function App() {
           ...state,
           s: "brewing",
           start: Date.now(),
-          duration: brewingSeconds(data, state.player, state.action),
+          duration: brewingSeconds(data, state.player, state.talent),
         }),
       1800
     );
@@ -153,7 +153,7 @@ export default function App() {
     writeLog({
       date: new Date().toISOString(),
       player: { id: st.player.id, name: st.player.name },
-      action: st.action,
+      talent: st.talent,
       resources: st.scans.map(x => ({ id: x.r.id, name: x.r.name, tag: x.tag })),
       precision: st.player.precision,
       speed: st.player.speed,
@@ -164,10 +164,10 @@ export default function App() {
   const finish = useCallback(() => {
     if (state.s !== "brewing" || !data) return;
     const [a, b] = state.scans.map(x => x.r.id);
-    const { type, outcome } = resolve(data, state.player, state.action, a, b);
+    const { type, outcome } = resolve(data, state.player, state.talent, a, b);
     log(state, { outcome: type, result: type === "failure" ? null : outcome.name });
     setConfirm(false);
-    setState({ s: "result", action: state.action, type, outcome });
+    setState({ s: "result", talent: state.talent, type, outcome });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, data]);
 
@@ -185,9 +185,9 @@ export default function App() {
     );
   if (!data) return null;
 
-  // colore d'accento: quello dell'arte in corso (recipes.json), altrimenti oro
-  const action = "action" in state && state.action ? data.actions[state.action] : undefined;
-  const accent = { "--primary": action?.color ?? "var(--gold)" } as CSSProperties;
+  // colore d'accento: quello dell'arte in corso (talents.json), altrimenti oro
+  const talent = "talent" in state && state.talent ? data.talents[state.talent] : undefined;
+  const accent = { "--primary": talent?.color ?? "var(--gold)" } as CSSProperties;
 
   return (
     <main className="relative h-full" style={accent}>
@@ -198,15 +198,15 @@ export default function App() {
         <Welcome
           data={data}
           player={state.player}
-          onChoose={a => setState({ s: "crafting", player: state.player, action: a, scans: [] })}
+          onChoose={a => setState({ s: "crafting", player: state.player, talent: a, scans: [] })}
         />
       )}
       {state.s === "crafting" && (
-        <Crafting action={action?.name ?? ""} player={state.player.name} resources={state.scans.map(x => x.r)} />
+        <Crafting talent={talent?.name ?? ""} player={state.player.name} resources={state.scans.map(x => x.r)} />
       )}
       {state.s === "brewing" && (
         <Brewing
-          action={action?.name ?? ""}
+          talent={talent?.name ?? ""}
           player={state.player.name}
           resources={state.scans.map(x => x.r)}
           start={state.start}

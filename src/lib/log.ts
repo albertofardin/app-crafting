@@ -7,7 +7,7 @@ import type { OutcomeType } from "./data";
 export interface LogEntry {
   date: string; // ISO 8601
   player: { id: string; name: string };
-  action: string;
+  talent: string;
   resources: { id: string; name: string; tag: string }[];
   precision: number;
   speed?: number; // assente nelle voci registrate prima della sua introduzione
@@ -20,7 +20,7 @@ const KEY = "crafting-log";
 
 // Voci scritte dalla versione 0.2 (chiavi in italiano): convertite alla lettura,
 // così il registro già presente sul tablet non si perde.
-const OLD_ACTIONS: Record<string, string> = { pozioni: "potions", unguenti: "ointments", elisir: "elixirs" };
+const OLD_TALENTS: Record<string, string> = { pozioni: "potions", unguenti: "ointments", elisir: "elixirs" };
 const OLD_OUTCOMES: Record<string, LogEntry["outcome"]> = {
   successo: "success",
   maleodorante: "stinky",
@@ -33,7 +33,7 @@ const migrate = (v: any): LogEntry =>
     ? {
         date: v.data,
         player: { id: v.giocatore.id, name: v.giocatore.nome },
-        action: OLD_ACTIONS[v.azione] ?? v.azione,
+        talent: OLD_TALENTS[v.azione] ?? v.azione,
         resources: v.risorse.map((r: { id: string; nome: string; tag: string }) => ({ id: r.id, name: r.nome, tag: r.tag })),
         precision: v.miscelatore,
         speed: v.maniVeloci,
@@ -41,7 +41,9 @@ const migrate = (v: any): LogEntry =>
         outcome: OLD_OUTCOMES[v.esito] ?? v.esito,
         result: v.risultato,
       }
-    : v;
+    : "action" in v // voci di prova con la chiave "action", prima di "talent"
+      ? (({ action, ...rest }) => ({ ...rest, talent: action }))(v)
+      : v;
 
 export function readLog(): LogEntry[] {
   try {
