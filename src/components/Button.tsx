@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "../lib/cn";
 
-const Btn = ({
+const Button = ({
   className,
   variant = "bold",
   ...props
@@ -20,4 +20,4 @@ const Btn = ({
   />
 );
 
-export default Btn;
+export default Button;

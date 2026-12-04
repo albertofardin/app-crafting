@@ -1,122 +1,123 @@
 // Tipi e logica dei dati in public/data/*.json (modificabili a mano).
 
-export type Rarita = "comune" | "non comune" | "rara" | "leggendaria";
+export type Rarity = "comune" | "non comune" | "rara" | "leggendaria";
 
-export interface Risorsa {
+export interface Resource {
   id: string;
   nfc: string[]; // più copie fisiche dello stesso cartellino → più UID
-  nome: string;
-  tipo: "vegetale" | "animale";
-  rarita: Rarita;
-  descrizione: string;
-  immagine: string;
+  name: string;
+  type: "vegetale" | "animale";
+  rarity: Rarity;
+  description: string;
+  image: string;
 }
 
-export interface Giocatore {
+export interface Player {
   id: string;
-  nome: string;
+  name: string;
   nfc: string;
-  miscelatore: number; // 1, 2 o 3: probabilità di riuscita
-  maniVeloci: number; // 1, 2 o 3: tempo di preparazione
-  azioni: string[]; // id delle azioni abilitate (pozioni, unguenti, elisir…)
+  precision: number; // 1, 2 o 3: probabilità di riuscita
+  speed: number; // 1, 2 o 3: riduce il tempo di preparazione
+  actions: string[]; // id delle arti apprese (potions, ointments, elixirs…)
 }
 
-export interface Esito {
-  nome: string;
-  descrizione: string;
-  immagine: string;
+export interface Outcome {
+  name: string;
+  description: string;
+  image: string;
 }
 
-export interface Ricetta {
-  risorse: [string, string];
-  nome: string;
-  descrizione: string;
-  immagine?: string; // se assente usa l'immagine dell'azione
+export interface Recipe {
+  resources: [string, string];
+  name: string;
+  description: string;
+  image?: string; // se assente usa l'immagine dell'arte
 }
 
-export interface Azione {
-  nome: string;
-  descrizione: string;
-  immagine: string;
-  colore?: string; // colore d'accento dell'app quando si pratica quest'arte (es. "#ff4d6d")
-  ricette: Ricetta[];
+export interface Action {
+  name: string;
+  description: string;
+  image: string;
+  color?: string; // colore d'accento dell'app quando si pratica quest'arte (es. "#ff4d6d")
+  minutes: number; // tempo di preparazione a velocità 1
+  recipes: Recipe[];
 }
 
 export interface Config {
-  tempiManiVeloci: Record<string, number>; // secondi per livello
-  probabilitaMiscelatore: Record<string, number>;
-  inattivitaSecondi: number;
-  maleodorante: Esito;
-  fallimento: Esito;
-  passwordRegistro: string;
+  successChance: Record<string, number>; // % di riuscita per livello di precisione
+  speedFactor: Record<string, number>; // moltiplicatore del tempo per livello di velocità
+  idleSeconds: number;
+  stinky: Outcome;
+  failure: Outcome;
+  logPassword: string;
 }
 
-export interface Dati {
+export interface Data {
   config: Config;
-  giocatori: Giocatore[];
-  risorse: Risorsa[];
-  azioni: Record<string, Azione>;
+  players: Player[];
+  resources: Resource[];
+  actions: Record<string, Action>;
 }
 
-export type TipoEsito = "successo" | "maleodorante" | "fallito";
+export type OutcomeType = "success" | "stinky" | "failure";
 
 // I lettori scrivono l'UID in formati diversi (04:A2:…, 04a2…): confrontiamo
 // solo lettere e cifre, in maiuscolo.
-export const normalizzaTag = (s: string) =>
-  s.replace(/[^0-9a-z]/gi, "").toUpperCase();
+export const normalizeTag = (s: string) => s.replace(/[^0-9a-z]/gi, "").toUpperCase();
 
-const carica = async (file: string) => {
+const load = async (file: string) => {
   const r = await fetch(`data/${file}.json`, { cache: "no-cache" });
   if (!r.ok) throw new Error(`Impossibile caricare data/${file}.json`);
   return r.json();
 };
 
-export async function caricaDati(): Promise<Dati> {
-  const [config, giocatori, risorse, azioni] = await Promise.all(
-    ["config", "giocatori", "risorse", "ricette"].map(carica)
+export async function loadData(): Promise<Data> {
+  const [config, players, resources, actions] = await Promise.all(
+    ["config", "players", "resources", "recipes"].map(load)
   );
-  return { config, giocatori, risorse, azioni };
+  return { config, players, resources, actions };
 }
 
-export const trovaGiocatore = (d: Dati, tag: string) =>
-  d.giocatori.find(g => normalizzaTag(g.nfc) === tag);
+export const findPlayer = (d: Data, tag: string) => d.players.find(p => normalizeTag(p.nfc) === tag);
 
-export const trovaRisorsa = (d: Dati, tag: string) =>
-  d.risorse.find(r => r.nfc.some(n => normalizzaTag(n) === tag));
+export const findResource = (d: Data, tag: string) =>
+  d.resources.find(r => r.nfc.some(n => normalizeTag(n) === tag));
 
-// Uguale per tutte le azioni: dipende solo dal livello "Mani veloci".
-// Livello sconosciuto → tempo del livello 1.
-export const tempoPreparazione = (d: Dati, g: Giocatore) =>
-  d.config.tempiManiVeloci[g.maniVeloci] ?? d.config.tempiManiVeloci[1];
+// Livello sconosciuto → valore del livello 1.
+export const successChance = (d: Data, p: Player) => d.config.successChance[p.precision] ?? d.config.successChance[1];
+export const speedFactor = (d: Data, p: Player) => d.config.speedFactor[p.speed] ?? d.config.speedFactor[1] ?? 1;
 
-export const minuti = (secondi: number) =>
-  secondi % 60 ? `${Math.floor(secondi / 60)}:${String(secondi % 60).padStart(2, "0")} min` : `${secondi / 60} min`;
+// Durata dell'arte (minuti) ridotta dalla velocità del giocatore, in secondi.
+export const brewingSeconds = (d: Data, p: Player, action: string) =>
+  Math.round(d.actions[action].minutes * 60 * speedFactor(d, p));
+
+// bonus della velocità, parallelo a "85% riuscita": "tempo normale", "−25% tempo", "−50% tempo"
+export const speedLabel = (factor: number) =>
+  factor >= 1 ? "tempo normale" : `−${Math.round((1 - factor) * 100)}% tempo`;
+
+export const formatMinutes = (seconds: number) =>
+  seconds % 60
+    ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} min`
+    : `${seconds / 60} min`;
 
 // L'ordine delle risorse non conta.
-export const trovaRicetta = (az: Azione, a: string, b: string) =>
-  az.ricette.find(
-    ({ risorse: [x, y] }) => (x === a && y === b) || (x === b && y === a)
-  );
+export const findRecipe = (action: Action, a: string, b: string) =>
+  action.recipes.find(({ resources: [x, y] }) => (x === a && y === b) || (x === b && y === a));
 
-export function risolvi(
-  d: Dati,
-  g: Giocatore,
-  azione: string,
+export function resolve(
+  d: Data,
+  p: Player,
+  actionId: string,
   a: string,
   b: string,
   rnd = Math.random()
-): { tipo: TipoEsito; esito: Esito } {
-  const prob = d.config.probabilitaMiscelatore[g.miscelatore] ?? 100;
-  if (rnd * 100 >= prob) return { tipo: "fallito", esito: d.config.fallimento };
-  const az = d.azioni[azione];
-  const r = trovaRicetta(az, a, b);
-  if (!r) return { tipo: "maleodorante", esito: d.config.maleodorante };
+): { type: OutcomeType; outcome: Outcome } {
+  if (rnd * 100 >= successChance(d, p)) return { type: "failure", outcome: d.config.failure };
+  const action = d.actions[actionId];
+  const r = findRecipe(action, a, b);
+  if (!r) return { type: "stinky", outcome: d.config.stinky };
   return {
-    tipo: "successo",
-    esito: {
-      nome: r.nome,
-      descrizione: r.descrizione,
-      immagine: r.immagine ?? az.immagine,
-    },
+    type: "success",
+    outcome: { name: r.name, description: r.description, image: r.image ?? action.image },
   };
 }

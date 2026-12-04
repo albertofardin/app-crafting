@@ -1,88 +1,89 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import Braci from "./components/Braci";
+import Embers from "./components/Embers";
 import ConfirmModal, { PasswordModal } from "./components/Modal";
 import {
-  caricaDati,
-  risolvi,
-  tempoPreparazione,
-  trovaGiocatore,
-  trovaRisorsa,
-  type Dati,
-  type Esito,
-  type Giocatore,
-  type Risorsa,
-  type TipoEsito,
+  brewingSeconds,
+  findPlayer,
+  findResource,
+  loadData,
+  resolve,
+  speedFactor,
+  successChance,
+  type Data,
+  type Outcome,
+  type OutcomeType,
+  type Player,
+  type Resource,
 } from "./lib/data";
-import { scriviLog } from "./lib/log";
+import { writeLog, type LogEntry } from "./lib/log";
 import { useNfc } from "./lib/useNfc";
-import Attesa from "./screens/Attesa";
-import Benvenuto from "./screens/Benvenuto";
+import Brewing from "./screens/Brewing";
 import Crafting from "./screens/Crafting";
-import Preparazione from "./screens/Preparazione";
-import Registro from "./screens/Registro";
-import Risultato from "./screens/Risultato";
+import Idle from "./screens/Idle";
+import Logbook from "./screens/Logbook";
+import Result from "./screens/Result";
+import Welcome from "./screens/Welcome";
 
-type Scansione = { tag: string; r: Risorsa };
-type Stato =
-  | { s: "attesa" }
-  | { s: "benvenuto"; g: Giocatore }
-  | { s: "crafting"; g: Giocatore; azione: string; risorse: Scansione[] }
-  | { s: "preparazione"; g: Giocatore; azione: string; risorse: Scansione[]; inizio: number; durata: number }
-  | { s: "risultato"; azione?: string; tipo: TipoEsito; esito: Esito }
-  | { s: "registro" };
+type Scan = { tag: string; r: Resource };
+type State =
+  | { s: "idle" }
+  | { s: "welcome"; player: Player }
+  | { s: "crafting"; player: Player; action: string; scans: Scan[] }
+  | { s: "brewing"; player: Player; action: string; scans: Scan[]; start: number; duration: number }
+  | { s: "result"; action?: string; type: OutcomeType; outcome: Outcome }
+  | { s: "logbook" };
 
-const ATTESA: Stato = { s: "attesa" };
+const IDLE: State = { s: "idle" };
 
 // Preparazione e risultato sopravvivono a un ricaricamento della pagina:
-// "inizio" è un orario assoluto, quindi la barra riprende dal punto giusto
+// "start" è un orario assoluto, quindi la barra riprende dal punto giusto
 // (e se il tempo è già scaduto si passa subito al risultato).
-const IN_CORSO = "crafting-in-corso";
-const ripristina = (): Stato => {
+const IN_PROGRESS = "crafting-in-progress";
+const restore = (): State => {
   try {
-    const s = JSON.parse(localStorage.getItem(IN_CORSO) ?? "null");
-    if (s?.s === "preparazione" || s?.s === "risultato") return s;
+    const s = JSON.parse(localStorage.getItem(IN_PROGRESS) ?? "null");
+    if (s?.s === "brewing" || s?.s === "result") return s;
   } catch {
     // salvataggio illeggibile: si riparte dall'attesa
   }
-  return ATTESA;
+  return IDLE;
 };
 
 export default function App() {
-  const [dati, setDati] = useState<Dati>();
-  const [errore, setErrore] = useState<string>();
-  const [stato, setStato] = useState<Stato>(ripristina);
+  const [data, setData] = useState<Data>();
+  const [error, setError] = useState<string>();
+  const [state, setState] = useState<State>(restore);
 
   useEffect(() => {
     try {
-      if (stato.s === "preparazione" || stato.s === "risultato")
-        localStorage.setItem(IN_CORSO, JSON.stringify(stato));
-      else localStorage.removeItem(IN_CORSO);
+      if (state.s === "brewing" || state.s === "result") localStorage.setItem(IN_PROGRESS, JSON.stringify(state));
+      else localStorage.removeItem(IN_PROGRESS);
     } catch (e) {
       console.error("Stato non salvato", e);
     }
-  }, [stato]);
-  const [conferma, setConferma] = useState(false);
+  }, [state]);
+  const [confirm, setConfirm] = useState(false);
   const [password, setPassword] = useState(false);
   const [toast, setToast] = useState<{ msg: string; k: number }>();
-  const ultimaAttivita = useRef(Date.now());
+  const lastActivity = useRef(Date.now());
 
   useEffect(() => {
-    caricaDati().then(setDati, e => setErrore(String(e)));
+    loadData().then(setData, e => setError(String(e)));
   }, []);
 
   // pre-carica tutte le immagini così finiscono nella cache offline
   useEffect(() => {
-    if (!dati) return;
+    if (!data) return;
     const urls = [
-      ...dati.risorse.map(r => r.immagine),
-      ...Object.values(dati.azioni).flatMap(a => [a.immagine, ...a.ricette.flatMap(r => r.immagine ?? [])]),
-      dati.config.maleodorante.immagine,
-      dati.config.fallimento.immagine,
+      ...data.resources.map(r => r.image),
+      ...Object.values(data.actions).flatMap(a => [a.image, ...a.recipes.flatMap(r => r.image ?? [])]),
+      data.config.stinky.image,
+      data.config.failure.image,
     ];
     urls.forEach(u => fetch(u).catch(() => {}));
-  }, [dati]);
+  }, [data]);
 
-  const avviso = (msg: string) => setToast({ msg, k: Date.now() });
+  const notify = (msg: string) => setToast({ msg, k: Date.now() });
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(undefined), 3500);
@@ -99,123 +100,129 @@ export default function App() {
 
   // ritorno automatico all'attesa se il giocatore si allontana (non durante la preparazione)
   useEffect(() => {
-    ultimaAttivita.current = Date.now();
-    if (!dati || !["benvenuto", "crafting", "risultato", "registro"].includes(stato.s)) return;
-    const tocco = () => (ultimaAttivita.current = Date.now());
-    window.addEventListener("pointerdown", tocco);
+    lastActivity.current = Date.now();
+    if (!data || !["welcome", "crafting", "result", "logbook"].includes(state.s)) return;
+    const touch = () => (lastActivity.current = Date.now());
+    window.addEventListener("pointerdown", touch);
     const t = setInterval(() => {
-      if (Date.now() - ultimaAttivita.current > dati.config.inattivitaSecondi * 1000) {
-        setConferma(false);
-        setStato(ATTESA);
+      if (Date.now() - lastActivity.current > data.config.idleSeconds * 1000) {
+        setConfirm(false);
+        setState(IDLE);
       }
     }, 5000);
     return () => {
-      window.removeEventListener("pointerdown", tocco);
+      window.removeEventListener("pointerdown", touch);
       clearInterval(t);
     };
-  }, [stato, dati]);
+  }, [state, data]);
 
   useNfc(tag => {
-    if (!dati || conferma || password || stato.s === "registro") return;
-    ultimaAttivita.current = Date.now();
-    const g = trovaGiocatore(dati, tag);
-    const r = trovaRisorsa(dati, tag);
+    if (!data || confirm || password || state.s === "logbook") return;
+    lastActivity.current = Date.now();
+    const player = findPlayer(data, tag);
+    const r = findResource(data, tag);
 
-    if (stato.s === "attesa" || stato.s === "benvenuto") {
-      if (g) return setStato({ s: "benvenuto", g });
-      return avviso(r ? "Prima avvicina il tuo cartellino personaggio" : "Cartellino non riconosciuto");
+    if (state.s === "idle" || state.s === "welcome") {
+      if (player) return setState({ s: "welcome", player });
+      return notify(r ? "Prima avvicina il tuo cartellino personaggio" : "Cartellino non riconosciuto");
     }
-    if (stato.s === "crafting" && stato.risorse.length < 2) {
-      if (!r) return avviso(g ? "Questo è un cartellino personaggio: avvicina una risorsa" : "Cartellino non riconosciuto");
-      if (stato.risorse.some(x => x.tag === tag)) return avviso("Hai già usato questo cartellino");
-      setStato({ ...stato, risorse: [...stato.risorse, { tag, r }] });
+    if (state.s === "crafting" && state.scans.length < 2) {
+      if (!r) return notify(player ? "Questo è un cartellino personaggio: avvicina una risorsa" : "Cartellino non riconosciuto");
+      if (state.scans.some(x => x.tag === tag)) return notify("Hai già usato questo cartellino");
+      setState({ ...state, scans: [...state.scans, { tag, r }] });
     }
   });
 
   // dopo la seconda risorsa: un attimo per leggerla, poi si accende l'alambicco
   useEffect(() => {
-    if (stato.s !== "crafting" || stato.risorse.length < 2 || !dati) return;
+    if (state.s !== "crafting" || state.scans.length < 2 || !data) return;
     const t = setTimeout(
       () =>
-        setStato({
-          ...stato,
-          s: "preparazione",
-          inizio: Date.now(),
-          durata: tempoPreparazione(dati, stato.g),
+        setState({
+          ...state,
+          s: "brewing",
+          start: Date.now(),
+          duration: brewingSeconds(data, state.player, state.action),
         }),
       1800
     );
     return () => clearTimeout(t);
-  }, [stato, dati]);
+  }, [state, data]);
 
-  const log = (st: Extract<Stato, { s: "preparazione" }>, esito: VoceEsito) =>
-    scriviLog({
-      data: new Date().toISOString(),
-      giocatore: { id: st.g.id, nome: st.g.nome },
-      azione: st.azione,
-      risorse: st.risorse.map(x => ({ id: x.r.id, nome: x.r.nome, tag: x.tag })),
-      miscelatore: st.g.miscelatore,
-      maniVeloci: st.g.maniVeloci,
-      durataSecondi: Math.round((Date.now() - st.inizio) / 1000),
-      ...esito,
+  const log = (st: Extract<State, { s: "brewing" }>, end: Pick<LogEntry, "outcome" | "result">) =>
+    writeLog({
+      date: new Date().toISOString(),
+      player: { id: st.player.id, name: st.player.name },
+      action: st.action,
+      resources: st.scans.map(x => ({ id: x.r.id, name: x.r.name, tag: x.tag })),
+      precision: st.player.precision,
+      speed: st.player.speed,
+      durationSeconds: Math.round((Date.now() - st.start) / 1000),
+      ...end,
     });
 
-  const fine = useCallback(() => {
-    if (stato.s !== "preparazione" || !dati) return;
-    const [a, b] = stato.risorse.map(x => x.r.id);
-    const { tipo, esito } = risolvi(dati, stato.g, stato.azione, a, b);
-    log(stato, { esito: tipo, risultato: tipo === "fallito" ? null : esito.nome });
-    setConferma(false);
-    setStato({ s: "risultato", azione: stato.azione, tipo, esito });
+  const finish = useCallback(() => {
+    if (state.s !== "brewing" || !data) return;
+    const [a, b] = state.scans.map(x => x.r.id);
+    const { type, outcome } = resolve(data, state.player, state.action, a, b);
+    log(state, { outcome: type, result: type === "failure" ? null : outcome.name });
+    setConfirm(false);
+    setState({ s: "result", action: state.action, type, outcome });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stato, dati]);
+  }, [state, data]);
 
-  const annulla = () => {
-    if (stato.s === "preparazione") log(stato, { esito: "annullato", risultato: null });
-    setConferma(false);
-    setStato(ATTESA);
+  const cancel = () => {
+    if (state.s === "brewing") log(state, { outcome: "cancelled", result: null });
+    setConfirm(false);
+    setState(IDLE);
   };
 
-  if (errore)
+  if (error)
     return (
       <div className="flex h-full items-center justify-center p-10 text-center text-fail">
-        Errore nel caricamento dei dati: {errore}
+        Errore nel caricamento dei dati: {error}
       </div>
     );
-  if (!dati) return null;
+  if (!data) return null;
 
-  // colore d'accento: quello dell'arte in corso (ricette.json), altrimenti oro
-  const arte = "azione" in stato && stato.azione ? dati.azioni[stato.azione] : undefined;
-  const accento = { "--primary": arte?.colore ?? "var(--gold)" } as CSSProperties;
+  // colore d'accento: quello dell'arte in corso (recipes.json), altrimenti oro
+  const action = "action" in state && state.action ? data.actions[state.action] : undefined;
+  const accent = { "--primary": action?.color ?? "var(--gold)" } as CSSProperties;
 
   return (
-    <main className="relative h-full" style={accento}>
-      <Braci />
-      {stato.s === "attesa" && <Attesa onRegistro={() => setPassword(true)} />}
-      {stato.s === "registro" && <Registro dati={dati} onChiudi={() => setStato(ATTESA)} />}
-      {stato.s === "benvenuto" && (
-        <Benvenuto dati={dati} g={stato.g} onScegli={azione => setStato({ s: "crafting", g: stato.g, azione, risorse: [] })} />
-      )}
-      {stato.s === "crafting" && (
-        <Crafting arte={arte?.nome ?? ""} giocatore={stato.g.nome} risorse={stato.risorse.map(x => x.r)} />
-      )}
-      {stato.s === "preparazione" && (
-        <Preparazione
-          arte={arte?.nome ?? ""}
-          giocatore={stato.g.nome}
-          risorse={stato.risorse.map(x => x.r)}
-          inizio={stato.inizio}
-          durata={stato.durata}
-          miscelatore={stato.g.miscelatore}
-          probabilita={dati.config.probabilitaMiscelatore[stato.g.miscelatore] ?? 100}
-          onFine={fine}
+    <main className="relative h-full" style={accent}>
+      <Embers />
+      {state.s === "idle" && <Idle onLogbook={() => setPassword(true)} />}
+      {state.s === "logbook" && <Logbook data={data} onClose={() => setState(IDLE)} />}
+      {state.s === "welcome" && (
+        <Welcome
+          data={data}
+          player={state.player}
+          onChoose={a => setState({ s: "crafting", player: state.player, action: a, scans: [] })}
         />
       )}
-      {stato.s === "risultato" && <Risultato tipo={stato.tipo} esito={stato.esito} onFine={() => setStato(ATTESA)} />}
+      {state.s === "crafting" && (
+        <Crafting action={action?.name ?? ""} player={state.player.name} resources={state.scans.map(x => x.r)} />
+      )}
+      {state.s === "brewing" && (
+        <Brewing
+          action={action?.name ?? ""}
+          player={state.player.name}
+          resources={state.scans.map(x => x.r)}
+          start={state.start}
+          duration={state.duration}
+          precision={state.player.precision}
+          chance={successChance(data, state.player)}
+          speed={state.player.speed}
+          factor={speedFactor(data, state.player)}
+          onDone={finish}
+        />
+      )}
+      {state.s === "result" && <Result type={state.type} outcome={state.outcome} onDone={() => setState(IDLE)} />}
 
-      {stato.s !== "attesa" && stato.s !== "risultato" && stato.s !== "registro" && (
+      {state.s !== "idle" && state.s !== "result" && state.s !== "logbook" && (
         <button
-          onClick={() => setConferma(true)}
+          onClick={() => setConfirm(true)}
           className="absolute left-5 top-5 z-10 rounded-full border border-white/10 bg-white/5 px-6 py-2.5 text-lg font-semibold text-fg/80 backdrop-blur transition active:scale-95"
         >
           ← Indietro
@@ -225,7 +232,7 @@ export default function App() {
       {toast && (
         <div
           key={toast.k}
-          className="pannello absolute bottom-8 left-1/2 z-10 -translate-x-1/2 rounded-full !border-fail/60 px-8 py-4 text-xl font-semibold text-fail animate-in fade-in slide-in-from-bottom-4"
+          className="panel absolute bottom-8 left-1/2 z-10 -translate-x-1/2 rounded-full !border-fail/60 px-8 py-4 text-xl font-semibold text-fail animate-in fade-in slide-in-from-bottom-4"
         >
           {toast.msg}
         </div>
@@ -234,30 +241,28 @@ export default function App() {
       {password && (
         <PasswordModal
           open
-          password={dati.config.passwordRegistro}
+          password={data.config.logPassword}
           onClose={() => setPassword(false)}
           onSuccess={() => {
             setPassword(false);
-            setStato({ s: "registro" });
+            setState({ s: "logbook" });
           }}
         />
       )}
 
       <ConfirmModal
-        open={conferma}
+        open={confirm}
         title="Abbandonare il laboratorio?"
         text={
-          stato.s === "preparazione"
+          state.s === "brewing"
             ? "Il composto sta ancora ribollendo: se te ne vai ora la ricetta andrà perduta, insieme alle risorse."
             : "Sei sicuro di voler annullare la ricetta in corso e tornare alla schermata iniziale?"
         }
         cancelLabel="Resta"
         confirmLabel="Abbandona"
-        onClose={() => setConferma(false)}
-        onConfirm={annulla}
+        onClose={() => setConfirm(false)}
+        onConfirm={cancel}
       />
     </main>
   );
 }
-
-type VoceEsito = { esito: TipoEsito | "annullato"; risultato: string | null };

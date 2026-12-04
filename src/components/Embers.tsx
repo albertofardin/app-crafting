@@ -2,8 +2,8 @@ import { useMemo } from "react";
 
 // Braci che salgono lente sullo sfondo, del colore d'accento.
 // Solo transform/opacity: leggere anche su un tablet sempre acceso.
-const Braci = ({ n = 22 }: { n?: number }) => {
-  const braci = useMemo(
+const Embers = ({ n = 22 }: { n?: number }) => {
+  const embers = useMemo(
     () =>
       Array.from({ length: n }, () => ({
         left: Math.random() * 100,
@@ -15,10 +15,10 @@ const Braci = ({ n = 22 }: { n?: number }) => {
   );
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      {braci.map((b, i) => (
+      {embers.map((b, i) => (
         <span
           key={i}
-          className="absolute -bottom-4 rounded-full bg-primary animate-sali"
+          className="absolute -bottom-4 rounded-full bg-primary animate-rise"
           style={{
             left: `${b.left}%`,
             width: b.size,
@@ -33,4 +33,4 @@ const Braci = ({ n = 22 }: { n?: number }) => {
   );
 };
 
-export default Braci;
+export default Embers;

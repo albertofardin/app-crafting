@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { normalizzaTag } from "./data";
+import { normalizeTag } from "./data";
 
 // Due sorgenti:
 // 1. lettore USB/Bluetooth in modalità tastiera: "digita" l'UID e preme Invio;
@@ -21,7 +21,7 @@ export function useNfc(onScan: (tag: string) => void) {
       last = now;
       if (e.key === "Enter") {
         e.preventDefault(); // l'Invio del lettore non deve "cliccare" il bottone con il focus
-        if (buf.length >= 3) cb.current(normalizzaTag(buf));
+        if (buf.length >= 3) cb.current(normalizeTag(buf));
         buf = "";
       } else if (e.key.length === 1) buf += e.key;
     };
@@ -34,7 +34,7 @@ export function useNfc(onScan: (tag: string) => void) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const reader = new (window as any).NDEFReader();
         reader.onreading = (ev: { serialNumber: string }) =>
-          ev.serialNumber && cb.current(normalizzaTag(ev.serialNumber));
+          ev.serialNumber && cb.current(normalizeTag(ev.serialNumber));
         await reader.scan({ signal: abort.signal });
       } catch (err) {
         console.warn("Web NFC non disponibile", err);

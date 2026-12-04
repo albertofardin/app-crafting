@@ -1,17 +1,17 @@
 // Schermata di attesa: onde che si allargano attorno all'ampolla, come un
 // segnale NFC, finché un giocatore non avvicina il cartellino.
-const Attesa = ({ onRegistro }: { onRegistro: () => void }) => (
+const Idle = ({ onLogbook }: { onLogbook: () => void }) => (
   <div className="flex h-full flex-col items-center justify-center gap-12 text-center">
     <div className="flex flex-col items-center gap-3">
-      <p className="etichetta">Laboratorio</p>
-      <h1 className="titolo text-7xl">Alchemico</h1>
+      <p className="label">Laboratorio</p>
+      <h1 className="title text-7xl">Alchemico</h1>
     </div>
 
     <div className="relative flex h-72 w-72 items-center justify-center">
       {[0, 0.8, 1.6].map((d) => (
         <span
           key={d}
-          className="absolute inset-0 rounded-full border-2 border-primary/60 animate-onde"
+          className="absolute inset-0 rounded-full border-2 border-primary/60 animate-ripple"
           style={{ animationDelay: `${d}s` }}
         />
       ))}
@@ -19,7 +19,7 @@ const Attesa = ({ onRegistro }: { onRegistro: () => void }) => (
       <img
         src="images/risultati/pozione.png"
         alt=""
-        className="relative h-56 w-56 animate-fluttua"
+        className="relative h-56 w-56 animate-float"
       />
     </div>
 
@@ -34,7 +34,7 @@ const Attesa = ({ onRegistro }: { onRegistro: () => void }) => (
 
     <span className="absolute bottom-5 left-5 text-sm text-muted/60">v{__APP_VERSION__}</span>
     <button
-      onClick={onRegistro}
+      onClick={onLogbook}
       className="absolute bottom-5 right-5 rounded-full border border-white/10 px-4 py-1.5 text-sm text-muted/70"
     >
       Registro
@@ -42,4 +42,4 @@ const Attesa = ({ onRegistro }: { onRegistro: () => void }) => (
   </div>
 );
 
-export default Attesa;
+export default Idle;

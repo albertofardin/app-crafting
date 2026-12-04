@@ -14,16 +14,49 @@ bun run check-data # controlla i JSON dopo averli modificati
 
 | File | Contenuto |
 |---|---|
-| `public/data/giocatori.json` | `nfc` (UID del cartellino), `miscelatore` (1-3: probabilità di riuscita), `maniVeloci` (1-3: tempo di preparazione), `azioni`: lista delle arti abilitate, es. `["pozioni", "elisir"]` |
-| `public/data/risorse.json` | 12 risorse: `nfc` è una lista (più copie fisiche dello stesso cartellino), `rarita`: comune / non comune / rara / leggendaria |
-| `public/data/ricette.json` | per ogni arte: nome, immagine di default, `colore` (accento dell'app mentre si pratica quell'arte, es. `"#ff4d6d"`) e `ricette` (coppie di id risorsa, ordine indifferente; la stessa risorsa due volte è ammessa). Coppia assente → composto maleodorante |
-| `public/data/config.json` | `tempiManiVeloci` in secondi (lv1 900 = 15 min, lv2 600, lv3 300; uguale per tutte le arti), `probabilitaMiscelatore` (70 / 85 / 100 %), inattività prima del ritorno all'attesa, testi di maleodorante e fallimento, `passwordRegistro` |
+| `public/data/players.json` | `nfc` (UID del cartellino), `precision` (1-3: probabilità di riuscita), `speed` (1-3: riduce i tempi), `actions`: arti apprese, es. `["potions", "elixirs"]` (le altre compaiono bloccate) |
+| `public/data/resources.json` | 12 risorse: `nfc` è una lista (più copie fisiche dello stesso cartellino), `type`: vegetale / animale, `rarity`: comune / non comune / rara / leggendaria |
+| `public/data/recipes.json` | per ogni arte (`potions`, `ointments`, `elixirs`): `name`, `image` di default, `color` (accento dell'app mentre si pratica quell'arte, es. `"#ff4d6d"`), `minutes` (tempo di preparazione a velocità 1) e `recipes` (coppie di id risorsa, ordine indifferente; la stessa risorsa due volte è ammessa). Coppia assente → composto maleodorante |
+| `public/data/config.json` | `successChance`: % di riuscita per livello di precisione (70 / 85 / 100); `speedFactor`: moltiplicatore dei tempi per livello di velocità (1 = tempo normale, 0.75 = −25% tempo, 0.5 = −50% tempo); `idleSeconds` prima del ritorno all'attesa; testi di `stinky` (maleodorante) e `failure` (fallimento); `logPassword` |
 
-Immagini in `public/images/`: PNG quadrati con sfondo trasparente, consigliati 512×512. Per sostituirne una basta sovrascrivere il file con lo stesso nome; con un nome diverso va aggiornato il percorso nel JSON. `images/app/` contiene l'icona dell'app installata (192 e 512 px, sfondo pieno). Una nuova arte (es. fabbro) = nuova chiave in `ricette.json` + abilitarla nei giocatori.
+Tempo di preparazione = `minutes` dell'arte × `speedFactor` del giocatore. Con i valori attuali:
+
+| Velocità | Pozioni | Unguenti | Elisir |
+|---|---|---|---|
+| 1 (tempo normale) | 5 min | 10 min | 15 min |
+| 2 (−25% tempo) | 3:45 | 7:30 | 11:15 |
+| 3 (−50% tempo) | 2:30 | 5 min | 7:30 |
+
+Immagini in `public/images/`: PNG quadrati con sfondo trasparente, consigliati 512×512. Per sostituirne una basta sovrascrivere il file con lo stesso nome; con un nome diverso va aggiornato il percorso nel JSON. `images/app/` contiene l'icona dell'app installata (192 e 512 px, sfondo pieno). Una nuova arte (es. fabbro) = nuova chiave in `recipes.json` + abilitarla nei giocatori.
+
+### Scontornare immagini con sfondo scuro
+
+`scripts/scontorna.py` toglie uno sfondo scuro e sfumato da un'illustrazione (JPEG o PNG) e la salva come PNG 512×512 trasparente: bagliori, fumo e fulmini restano semitrasparenti. Gli originali dei risultati sono in `sorgenti/risultati/` (fuori da `public/`, quindi non pubblicati).
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install numpy scipy pillow
+.venv/bin/python scripts/scontorna.py sorgenti/risultati/elisir.jpeg public/images/risultati/elisir.png 0.18 0.0005
+```
+
+I due numeri: soglia di differenza dallo sfondo oltre la quale un pixel è "oggetto pieno" (più bassa = prende anche parti scure, `1` = solo le parti chiare) e dimensione dei buchi da riempire comunque. Valori usati (buchi `0.0005` per tutti):
+
+| Immagine | Sorgente | Soglia |
+|---|---|---|
+| pozione | `pozione_2.jpeg` | `0.18` |
+| elisir | `elisir_2.jpeg` | `0.12` |
+| unguento | `unguento.jpeg` | `0.18` |
+| maleodorante | `maleodorante.jpeg` | `0.10` |
+| fallimento | `fallimento.jpeg` | `1` |
+
+Le icone dell'app (`public/images/app/icona-192.png` e `icona-512.png`) si rigenerano da un PNG trasparente:
+
+```bash
+.venv/bin/python scripts/icona.py public/images/risultati/pozione.png
+```
 
 ## Stile
 
-I colori di base sono in `src/index.css` (`:root`); il colore d'accento cambia con l'arte scelta (`colore` in `ricette.json`), oro nelle schermate di attesa e benvenuto. I colori delle rarità sono in `src/components/ResourceCard.tsx`. Font: Cinzel per i titoli, Manrope per i testi.
+I colori di base sono in `src/index.css` (`:root`); il colore d'accento cambia con l'arte scelta (`color` in `recipes.json`), oro nelle schermate di attesa e benvenuto. I colori delle rarità sono in `src/components/ResourceCard.tsx`. Font: Cinzel per i titoli, Manrope per i testi.
 
 ## NFC
 
@@ -41,7 +74,7 @@ Gli UID vengono confrontati ignorando maiuscole, spazi e `:`. Per scoprire l'UID
 
 Per verificare: metti il tablet in modalità aereo, chiudi l'app e riaprila dall'icona.
 
-**Aggiornamenti** (codice, dati, immagini): basta riaprire l'app con la rete attiva. I JSON in `data/` vengono riletti subito; il resto della nuova versione viene scaricato in background tutto insieme e compare alla riapertura successiva. Il numero di versione (`version` in `package.json`) è scritto in piccolo in alto a destra nella schermata di benvenuto.
+**Aggiornamenti** (codice, dati, immagini): basta riaprire l'app con la rete attiva. I JSON in `data/` vengono riletti subito; il resto della nuova versione viene scaricato in background tutto insieme e compare alla riapertura successiva. Il numero di versione (`version` in `package.json`) è scritto in piccolo in basso a sinistra nella schermata di attesa.
 
 Se il tablet si ricarica o si spegne durante una preparazione, alla riapertura la barra riprende dal punto giusto (o mostra subito il risultato se il tempo è già scaduto).
 
@@ -53,9 +86,9 @@ Da fare una volta sola: su GitHub, **Settings → Pages → Build and deployment
 
 ## Registro
 
-Ogni preparazione (riuscita, maleodorante, fallita, annullata) viene salvata nel browser del tablet (localStorage) con data e ora, giocatore, arte, risorse con il loro UID, livelli di miscelatore e mani veloci, durata, esito e risultato.
+Ogni preparazione (riuscita, maleodorante, fallita, annullata) viene salvata nel browser del tablet (localStorage) con data e ora, giocatore, arte, risorse con il loro UID, livelli di precisione e velocità, durata, esito e risultato.
 
-Il pulsante **Registro** in basso a destra nella schermata di attesa chiede la password (`passwordRegistro` in `config.json`, per ora `admin`) e apre la consultazione:
+Il pulsante **Registro** in basso a destra nella schermata di attesa chiede la password (`logPassword` in `config.json`, per ora `admin`) e apre la consultazione:
 
 - filtri per esito e per giocatore, voci dalla più recente;
 - **Scarica JSON**: scarica `crafting-log-<data>.json`;

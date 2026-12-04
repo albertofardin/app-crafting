@@ -1,6 +1,6 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useState, type ReactNode } from "react";
-import Btn from "./Btn";
+import Button from "./Button";
 import { cn } from "../lib/cn";
 
 // Ridotto da arcanadomine (src/components/_core/Modal/primitives.tsx):
@@ -29,13 +29,13 @@ const Shell = ({
         aria-describedby={undefined}
         onOpenAutoFocus={e => e.preventDefault()}
         className={cn(
-          "pannello fixed left-1/2 top-1/2 z-50 w-[560px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 p-8 text-center outline-none",
+          "panel fixed left-1/2 top-1/2 z-50 w-[560px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 p-8 text-center outline-none",
           "duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out",
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
         )}
       >
-        <DialogPrimitive.Title className="titolo mb-4 text-2xl">{title}</DialogPrimitive.Title>
+        <DialogPrimitive.Title className="title mb-4 text-2xl">{title}</DialogPrimitive.Title>
         {children}
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
@@ -56,12 +56,12 @@ const ConfirmModal = ({ open, title, text, confirmLabel, cancelLabel, onConfirm,
   <Shell open={open} title={title} onClose={onClose}>
     <p className="mb-8">{text}</p>
     <div className="flex justify-center gap-4">
-      <Btn variant="light" onClick={onClose}>
+      <Button variant="light" onClick={onClose}>
         {cancelLabel}
-      </Btn>
-      <Btn variant="danger" onClick={onConfirm}>
+      </Button>
+      <Button variant="danger" onClick={onConfirm}>
         {confirmLabel}
-      </Btn>
+      </Button>
     </div>
   </Shell>
 );
@@ -80,19 +80,19 @@ export const PasswordModal = ({
   onSuccess: () => void;
   onClose: () => void;
 }) => {
-  const [valore, setValore] = useState("");
-  const [errore, setErrore] = useState(false);
-  const invia = () => {
-    if (valore === password) return onSuccess();
-    setErrore(true);
-    setValore("");
+  const [value, setValue] = useState("");
+  const [error, setError] = useState(false);
+  const submit = () => {
+    if (value === password) return onSuccess();
+    setError(true);
+    setValue("");
   };
   return (
     <Shell open={open} title="Registro del laboratorio" onClose={onClose}>
       <form
         onSubmit={e => {
           e.preventDefault();
-          invia();
+          submit();
         }}
       >
         <p className="mb-4 text-muted">Riservato ai master: inserisci la parola d'accesso.</p>
@@ -100,24 +100,24 @@ export const PasswordModal = ({
           type="password"
           autoFocus
           autoComplete="off"
-          value={valore}
+          value={value}
           onChange={e => {
-            setValore(e.target.value);
-            setErrore(false);
+            setValue(e.target.value);
+            setError(false);
           }}
           className={cn(
             "mb-2 w-full rounded-2xl border bg-black/30 px-4 py-3 text-center text-2xl tracking-widest text-fg outline-none focus:border-primary",
-            errore ? "border-fail" : "border-border"
+            error ? "border-fail" : "border-border"
           )}
         />
-        <p className="mb-6 h-7 font-semibold text-fail">{errore && "Parola d'accesso errata"}</p>
+        <p className="mb-6 h-7 font-semibold text-fail">{error && "Parola d'accesso errata"}</p>
         <div className="flex justify-center gap-4">
-          <Btn type="button" variant="light" onClick={onClose}>
+          <Button type="button" variant="light" onClick={onClose}>
             Annulla
-          </Btn>
-          <Btn type="submit" disabled={!valore}>
+          </Button>
+          <Button type="submit" disabled={!value}>
             Apri
-          </Btn>
+          </Button>
         </div>
       </form>
     </Shell>

@@ -21,41 +21,41 @@ export default {
       ),
       keyframes: {
         // braci che salgono sullo sfondo
-        sali: {
+        rise: {
           "0%": { transform: "translateY(0) scale(1)", opacity: "0" },
           "15%": { opacity: "1" },
           "100%": { transform: "translateY(-105vh) scale(.4)", opacity: "0" },
         },
-        fluttua: {
+        float: {
           "0%,100%": { transform: "translateY(0)" },
           "50%": { transform: "translateY(-12px)" },
         },
-        onda: { to: { transform: "translateX(-100px)" } },
-        bolla: {
+        wave: { to: { transform: "translateX(-100px)" } },
+        bubble: {
           "0%": { transform: "translateY(0)", opacity: "0" },
           "20%": { opacity: ".9" },
           "100%": { transform: "translateY(-120px)", opacity: "0" },
         },
-        luccica: { to: { backgroundPosition: "40px 0" } },
-        trema: {
+        shimmer: { to: { backgroundPosition: "40px 0" } },
+        shake: {
           "0%,100%": { transform: "translateX(0)" },
           "20%,60%": { transform: "translateX(-10px)" },
           "40%,80%": { transform: "translateX(10px)" },
         },
-        onde: {
+        ripple: {
           "0%": { transform: "scale(.6)", opacity: ".8" },
           "100%": { transform: "scale(1.6)", opacity: "0" },
         },
       },
       animation: {
-        sali: "sali linear infinite",
-        fluttua: "fluttua 4s ease-in-out infinite",
-        onda: "onda 2.5s linear infinite",
-        bolla: "bolla 3s ease-in infinite",
-        luccica: "luccica 1s linear infinite",
-        trema: "trema .6s ease-in-out 1",
-        onde: "onde 2.4s ease-out infinite",
-        "gira-lento": "spin 18s linear infinite",
+        rise: "rise linear infinite",
+        float: "float 4s ease-in-out infinite",
+        wave: "wave 2.5s linear infinite",
+        bubble: "bubble 3s ease-in infinite",
+        shimmer: "shimmer 1s linear infinite",
+        shake: "shake .6s ease-in-out 1",
+        ripple: "ripple 2.4s ease-out infinite",
+        "spin-slow": "spin 18s linear infinite",
       },
     },
   },

@@ -2,34 +2,60 @@
 // il registro vive in localStorage; si consulta, si scarica come JSON e si
 // azzera dalla schermata Registro (pulsante in basso a destra nell'attesa,
 // protetto da password).
+import type { OutcomeType } from "./data";
 
-export interface VoceLog {
-  data: string; // ISO 8601
-  giocatore: { id: string; nome: string };
-  azione: string;
-  risorse: { id: string; nome: string; tag: string }[];
-  miscelatore: number;
-  maniVeloci?: number; // assente nelle voci registrate prima della sua introduzione
-  durataSecondi: number;
-  esito: "successo" | "maleodorante" | "fallito" | "annullato";
-  risultato: string | null;
+export interface LogEntry {
+  date: string; // ISO 8601
+  player: { id: string; name: string };
+  action: string;
+  resources: { id: string; name: string; tag: string }[];
+  precision: number;
+  speed?: number; // assente nelle voci registrate prima della sua introduzione
+  durationSeconds: number;
+  outcome: OutcomeType | "cancelled";
+  result: string | null;
 }
 
 const KEY = "crafting-log";
 
-export function leggiLog(): VoceLog[] {
+// Voci scritte dalla versione 0.2 (chiavi in italiano): convertite alla lettura,
+// così il registro già presente sul tablet non si perde.
+const OLD_ACTIONS: Record<string, string> = { pozioni: "potions", unguenti: "ointments", elisir: "elixirs" };
+const OLD_OUTCOMES: Record<string, LogEntry["outcome"]> = {
+  successo: "success",
+  maleodorante: "stinky",
+  fallito: "failure",
+  annullato: "cancelled",
+};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const migrate = (v: any): LogEntry =>
+  "data" in v
+    ? {
+        date: v.data,
+        player: { id: v.giocatore.id, name: v.giocatore.nome },
+        action: OLD_ACTIONS[v.azione] ?? v.azione,
+        resources: v.risorse.map((r: { id: string; nome: string; tag: string }) => ({ id: r.id, name: r.nome, tag: r.tag })),
+        precision: v.miscelatore,
+        speed: v.maniVeloci,
+        durationSeconds: v.durataSecondi,
+        outcome: OLD_OUTCOMES[v.esito] ?? v.esito,
+        result: v.risultato,
+      }
+    : v;
+
+export function readLog(): LogEntry[] {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    return JSON.parse(localStorage.getItem(KEY) ?? "[]").map(migrate);
   } catch {
     return [];
   }
 }
 
-export function scriviLog(voce: VoceLog) {
+export function writeLog(entry: LogEntry) {
   try {
-    localStorage.setItem(KEY, JSON.stringify([...leggiLog(), voce]));
+    localStorage.setItem(KEY, JSON.stringify([...readLog(), entry]));
   } catch (e) {
-    console.error("Registro non salvato", e, voce);
+    console.error("Registro non salvato", e, entry);
   }
 }
 
@@ -43,14 +69,12 @@ export function downloadBlob(blob: Blob, fileName: string) {
   URL.revokeObjectURL(href);
 }
 
-export const esportaLog = () =>
+export const exportLog = () =>
   downloadBlob(
-    new Blob([JSON.stringify(leggiLog(), null, 2)], {
-      type: "application/json",
-    }),
+    new Blob([JSON.stringify(readLog(), null, 2)], { type: "application/json" }),
     `crafting-log-${new Date().toISOString().slice(0, 19).replace(/:/g, "-")}.json`
   );
 
-export function azzeraLog() {
+export function clearLog() {
   localStorage.removeItem(KEY);
 }

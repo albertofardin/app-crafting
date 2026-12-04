@@ -1,0 +1,26 @@
+[
+  {
+    "id": "elara",
+    "name": "Elara di Vinheim",
+    "nfc": "PG-001",
+    "precision": 2,
+    "speed": 2,
+    "actions": ["potions", "ointments"]
+  },
+  {
+    "id": "fratello-aldric",
+    "name": "Fratello Aldric",
+    "nfc": "PG-002",
+    "precision": 1,
+    "speed": 1,
+    "actions": ["ointments", "elixirs"]
+  },
+  {
+    "id": "morwen",
+    "name": "Morwen la Cinerea",
+    "nfc": "PG-003",
+    "precision": 3,
+    "speed": 3,
+    "actions": ["potions", "ointments", "elixirs"]
+  }
+]

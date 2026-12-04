@@ -1,16 +1,16 @@
 {
-  "tempiManiVeloci": { "1": 900, "2": 600, "3": 300 },
-  "probabilitaMiscelatore": { "1": 70, "2": 85, "3": 100 },
-  "inattivitaSecondi": 120,
-  "maleodorante": {
-    "nome": "Composto maleodorante",
-    "descrizione": "Una poltiglia torbida che emana un fetore di palude e cripta. Nessuno sa cosa faccia davvero: contatta un master se decidi di usarla.",
-    "immagine": "images/risultati/maleodorante.png"
+  "successChance": { "1": 70, "2": 85, "3": 100 },
+  "speedFactor": { "1": 1, "2": 0.75, "3": 0.5 },
+  "idleSeconds": 120,
+  "stinky": {
+    "name": "Composto maleodorante",
+    "description": "Una poltiglia torbida che emana un fetore di palude e cripta. Nessuno sa cosa faccia davvero: contatta un master se decidi di usarla.",
+    "image": "images/risultati/maleodorante.png"
   },
-  "fallimento": {
-    "nome": "Il composto è andato perduto",
-    "descrizione": "Il tuo miscelatore ha ceduto: il composto si è rappreso in cenere e le risorse sono andate perse. Non sei riuscito a produrre nulla. Riprova con altre risorse.",
-    "immagine": "images/risultati/fallimento.png"
+  "failure": {
+    "name": "Il composto è andato perduto",
+    "description": "Il composto ti è sfuggito di mano: si è rappreso in cenere e le risorse sono andate perse. Non sei riuscito a produrre nulla. Riprova con altre risorse.",
+    "image": "images/risultati/fallimento.png"
   },
-  "passwordRegistro": "admin"
+  "logPassword": "admin"
 }

@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* Palette. --primary è il colore d'accento: oro di default, poi diventa il
-   "colore" dell'arte scelta (ricette.json), impostato da App.tsx. */
+   "colore" dell'arte scelta (recipes.json), impostato da App.tsx. */
 :root {
   --bg: #0b0911;
   --fg: #f1ebe2;
@@ -40,7 +40,7 @@ main {
 }
 
 /* pannello in vetro */
-.pannello {
+.panel {
   @apply rounded-3xl backdrop-blur-xl;
   background: linear-gradient(160deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.02));
   border: 1px solid color-mix(in srgb, var(--primary) 28%, rgb(255 255 255 / 0.08));
@@ -50,7 +50,7 @@ main {
 }
 
 /* titoli: Cinzel con riflesso dal bianco al colore d'accento */
-.titolo {
+.title {
   @apply font-title font-bold tracking-wide;
   background: linear-gradient(180deg, #fff 10%, var(--primary) 120%);
   -webkit-background-clip: text;
@@ -60,7 +60,7 @@ main {
 }
 
 /* etichetta piccola maiuscola */
-.etichetta {
+.label {
   @apply font-body text-sm font-semibold uppercase tracking-[0.25em] text-muted;
 }
 
