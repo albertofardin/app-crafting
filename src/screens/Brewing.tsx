@@ -9,6 +9,7 @@ interface Props {
   talent: string;
   player: string;
   components: { tool: Tool; resource: Resource; principles: Principle[] }[];
+  pairs: [Principle, Principle][]; // coppie scelte dal giocatore
   start: number;
   duration: number; // secondi
   precision: number;
@@ -34,7 +35,7 @@ const Ingredient = ({ c }: { c: Props["components"][number] }) => (
   </div>
 );
 
-const Brewing = ({ talent, player, components, start, duration, precision, chance, speed, factor, onDone }: Props) => {
+const Brewing = ({ talent, player, components, pairs, start, duration, precision, chance, speed, factor, onDone }: Props) => {
   const [now, setNow] = useState(Date.now());
   const done = useRef(false);
   const elapsed = Math.min(Math.max((now - start) / 1000, 0), duration);
@@ -70,6 +71,16 @@ const Brewing = ({ talent, player, components, start, duration, precision, chanc
         </div>
         <span className="text-4xl text-primary/60">←</span>
         {components[1] && <Ingredient c={components[1]} />}
+      </div>
+      {/* coppie scelte nel miscelatore */}
+      <div className="flex items-center gap-3">
+        {pairs.map(([a, b], i) => (
+          <span key={i} className="panel flex items-center gap-2 rounded-full px-4 py-1.5">
+            <Glyph p={a} className="h-7 w-7" />
+            <span className="text-muted">×</span>
+            <Glyph p={b} className="h-7 w-7" />
+          </span>
+        ))}
       </div>
       {/* barra di caricamento con riflesso che scorre */}
       <div className="w-full max-w-4xl">

@@ -33,6 +33,7 @@ const Logbook = ({ data, onClose }: { data: Data; onClose: () => void }) => {
   const [confirm, setConfirm] = useState(false);
 
   const tools = Object.fromEntries(data.tools.map(t => [t.id, t.name]));
+  const pname = (id: string) => data.principles.find(p => p.id === id)?.name ?? id;
   const players = useMemo(
     () => [...new Map(entries.map(v => [v.player.id, v.player.name])).entries()],
     [entries]
@@ -131,6 +132,14 @@ const Logbook = ({ data, onClose }: { data: Data; onClose: () => void }) => {
                         {r.name}
                       </span>
                     ))}
+                    {v.pairs && (
+                      <span className="mt-1 block text-sm text-muted">
+                        Coppie:{" "}
+                        {v.pairs.length
+                          ? v.pairs.map(([x, y]) => `${pname(x)} × ${pname(y)}`).join(", ")
+                          : "nessuna"}
+                      </span>
+                    )}
                   </td>
                   <td className="whitespace-nowrap text-base text-muted" title="Precisione / Velocità">
                     P{v.precision}

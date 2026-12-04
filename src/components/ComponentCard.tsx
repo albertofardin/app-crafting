@@ -47,12 +47,11 @@ interface Props {
   working?: boolean; // lavorazione in corso (animazione)
   workMs: number;
   principles?: Principle[]; // a lavorazione finita
-  paired: number; // quanti principi trovano un compagno (gli altri vanno persi)
   wasted?: { tool: Tool; resource: Resource }; // ultimo tentativo senza risultato
 }
 
 // Riquadro di un componente: strumento → risorsa → principi estratti.
-const ComponentCard = ({ label, active, tool, resource, working, workMs, principles, paired, wasted }: Props) => {
+const ComponentCard = ({ label, active, tool, resource, working, workMs, principles, wasted }: Props) => {
   const rar = resource && RARITY_COLOR[resource.rarity];
   return (
     <div
@@ -155,7 +154,7 @@ const ComponentCard = ({ label, active, tool, resource, working, workMs, princip
           <div className="flex gap-5">
             {principles.map((p, i) => (
               <div key={i} style={{ animationDelay: `${i * 200}ms` }} className="duration-500 animate-in fade-in zoom-in-50 fill-mode-backwards">
-                <PrincipleBadge p={p} n={i + 1} dim={i >= paired} />
+                <PrincipleBadge p={p} />
               </div>
             ))}
           </div>

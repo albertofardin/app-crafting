@@ -31,6 +31,7 @@ import { writeLog, type LogEntry } from "./lib/log";
 import { useNfc } from "./lib/useNfc";
 import Brewing from "./screens/Brewing";
 import Crafting, { slotReady, type Slot } from "./screens/Crafting";
+import Pairing, { type Pair } from "./screens/Pairing";
 import Idle from "./screens/Idle";
 import Logbook from "./screens/Logbook";
 import Result from "./screens/Result";
@@ -48,12 +49,14 @@ type State =
       talent: string;
       slots: [Slot, Slot];
       used: string[];
+      pairing?: Pair[]; // presente = schermata di abbinamento dei principi
     }
   | {
       s: "brewing";
       player: Player;
       talent: string;
       comps: Worked[];
+      pairs?: Pair[]; // assente nelle preparazioni salvate prima dell'abbinamento manuale
       start: number;
       duration: number;
     }
@@ -168,6 +171,8 @@ export default function App() {
       );
     }
     if (state.s === "crafting") {
+      if (state.pairing)
+        return notify("Abbina i principi e avvia il miscelatore");
       const i = state.slots.findIndex((x) => !slotReady(x));
       if (i < 0) return notify("Componenti pronti: avvia il miscelatore");
       const slot = state.slots[i];
@@ -245,8 +250,20 @@ export default function App() {
     return () => clearTimeout(t);
   }, [state, data]);
 
+  // con i due componenti pronti si passa all'abbinamento (automatico solo se 1 contro 1)
+  const openPairing = () => {
+    if (state.s !== "crafting" || !state.slots.every(slotReady)) return;
+    const single = state.slots.every((x) => x.principles!.length === 1);
+    setState({ ...state, pairing: single ? [[0, 0]] : [] });
+  };
+
   const startBrewing = () => {
-    if (state.s !== "crafting" || !data || !state.slots.every(slotReady))
+    if (
+      state.s !== "crafting" ||
+      !data ||
+      !state.slots.every(slotReady) ||
+      !state.pairing?.length
+    )
       return;
     setState({
       s: "brewing",
@@ -258,10 +275,20 @@ export default function App() {
         r: x.scan!.r,
         principles: x.principles!,
       })),
+      pairs: state.pairing,
       start: Date.now(),
       duration: brewingSeconds(data, state.player, state.talent),
     });
   };
+
+  // coppie scelte, come id di principi; le vecchie preparazioni salvate accoppiano in ordine
+  const chosenPairs = (st: Extract<State, { s: "brewing" }>): [string, string][] =>
+    (
+      st.pairs ??
+      st.comps[0].principles
+        .slice(0, st.comps[1].principles.length)
+        .map((_, i) => [i, i] as Pair)
+    ).map(([i, j]) => [st.comps[0].principles[i], st.comps[1].principles[j]]);
 
   const log = (
     st: Extract<State, { s: "brewing" }>,
@@ -278,6 +305,7 @@ export default function App() {
         tool: x.tool,
         principles: x.principles,
       })),
+      pairs: chosenPairs(st),
       precision: st.player.precision,
       speed: st.player.speed,
       durationSeconds: Math.round((Date.now() - st.start) / 1000),
@@ -291,7 +319,15 @@ export default function App() {
       resource: x.r.id,
       principles: x.principles,
     }));
-    const { type, items } = resolve(data, state.player, state.talent, a, b);
+    const { type, items } = resolve(
+      data,
+      state.player,
+      state.talent,
+      a,
+      b,
+      Math.random(),
+      chosenPairs(state),
+    );
     // i personaggi con accidents: false non subiscono incidenti (e il loro contatore non avanza)
     const accident = state.player.accidents ? nextAccident(data.accidents, state.player.id) : undefined;
     log(state, {
@@ -354,14 +390,31 @@ export default function App() {
           }
         />
       )}
-      {state.s === "crafting" && (
+      {state.s === "crafting" && state.pairing && (
+        <Pairing
+          talent={talent?.name ?? ""}
+          player={state.player.name}
+          comps={
+            state.slots.map((x) => ({
+              tool: data.tools.find((t) => t.id === x.tool) ?? data.tools[0],
+              resource: x.scan!.r,
+              principles: x.principles!.map(principle),
+            })) as Parameters<typeof Pairing>[0]["comps"]
+          }
+          pairs={state.pairing}
+          onChange={(pairing) => setState({ ...state, pairing })}
+          onBack={() => setState({ ...state, pairing: undefined })}
+          onStart={startBrewing}
+        />
+      )}
+      {state.s === "crafting" && !state.pairing && (
         <Crafting
           data={data}
           talent={talent?.name ?? ""}
           player={state.player.name}
           slots={state.slots}
           workMs={WORK_MS}
-          onStart={startBrewing}
+          onStart={openPairing}
         />
       )}
       {state.s === "brewing" && (
@@ -373,6 +426,7 @@ export default function App() {
             resource: x.r,
             principles: x.principles.map(principle),
           }))}
+          pairs={chosenPairs(state).map(([a, b]) => [principle(a), principle(b)])}
           start={state.start}
           duration={state.duration}
           precision={state.player.precision}

@@ -10,7 +10,7 @@ export interface Resource {
   rarity: Rarity;
   description: string;
   image: string;
-  // principi estratti da ogni strumento, in ordine; lista vuota = lo strumento non ne ricava nulla
+  // principi estratti da ogni strumento (l'ordine non conta); lista vuota = lo strumento non ne ricava nulla
   principles: Record<string, string[]>;
 }
 
@@ -171,7 +171,8 @@ const samePair = ([x, y]: string[], a: string, b: string) => (x === a && y === b
 export const findRecipe = (t: Talent, a: string, b: string) => t.recipes.find(r => samePair(r.principles, a, b));
 export const findSpecial = (t: Talent, a: string, b: string) => t.specials?.find(s => samePair(s.resources, a, b));
 
-// I principi si accoppiano in ordine: 1° con 1°, 2° con 2°… quelli senza compagno vanno persi.
+// Accoppiamento in ordine (1° con 1°, 2° con 2°…): usato solo come default per le
+// preparazioni salvate prima dell'abbinamento manuale e nei test.
 export const pairPrinciples = (a: string[], b: string[]) =>
   a.slice(0, b.length).map((x, i) => [x, b[i]] as [string, string]);
 
@@ -181,7 +182,9 @@ export function resolve(
   talentId: string,
   a: Component,
   b: Component,
-  rnd = Math.random()
+  rnd = Math.random(),
+  // coppie di principi scelte dal giocatore; di default in ordine (1° con 1°…)
+  pairs: [string, string][] = pairPrinciples(a.principles, b.principles)
 ): { type: OutcomeType; items: ResultItem[] } {
   const talent = d.talents[talentId];
   const outcome = (r: Recipe | Special): Outcome => ({
@@ -202,7 +205,7 @@ export function resolve(
 
   // ogni coppia è una ricetta o un maleodorante; le uguali si sommano (×2, ×3)
   const items: ResultItem[] = [];
-  for (const [x, y] of pairPrinciples(a.principles, b.principles)) {
+  for (const [x, y] of pairs) {
     const r = findRecipe(talent, x, y);
     const o = r ? outcome(r) : d.config.stinky;
     const same = items.find(i => i.outcome.name === o.name);

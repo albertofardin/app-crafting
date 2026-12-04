@@ -1,8 +1,6 @@
 import Button from "../components/Button";
 import ComponentCard from "../components/ComponentCard";
-import { Glyph } from "../components/PrincipleBadge";
 import type { Data, Principle, Resource } from "../lib/data";
-import { pairPrinciples } from "../lib/data";
 
 // stato di un riquadro: strumento scelto, risorsa lavorata e principi estratti
 export interface Slot {
@@ -31,7 +29,6 @@ const Crafting = ({ data, talent, player, slots, workMs, onStart }: Props) => {
   const resource = (id?: string) => data.resources.find(r => r.id === id);
   const ready = slots.every(slotReady);
   const active = slots.findIndex(s => !slotReady(s));
-  const pairs = ready ? pairPrinciples(slots[0].principles!, slots[1].principles!) : [];
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 py-6">
@@ -62,34 +59,18 @@ const Crafting = ({ data, talent, player, slots, workMs, onStart }: Props) => {
               working={s.working}
               workMs={workMs}
               principles={s.working ? undefined : s.principles?.map(principle)}
-              paired={ready ? pairs.length : 3}
               wasted={wastedTool && wastedRes ? { tool: wastedTool, resource: wastedRes } : undefined}
             />,
           ];
         })}
       </div>
 
-      {/* sotto: come si accoppieranno i principi (1° con 1°, 2° con 2°…) e avvio */}
+      {/* sotto: con i due componenti pronti si passa all'abbinamento dei principi */}
       <div className="flex h-16 items-center gap-6">
         {ready ? (
-          <>
-            <div className="flex items-center gap-4">
-              {pairs.map(([a, b], i) => (
-                <span
-                  key={i}
-                  className="panel flex items-center gap-2 rounded-full px-4 py-1.5 duration-500 animate-in fade-in zoom-in-75 fill-mode-backwards"
-                  style={{ animationDelay: `${i * 150}ms` }}
-                >
-                  <Glyph p={principle(a)} className="h-7 w-7" />
-                  <span className="text-muted">×</span>
-                  <Glyph p={principle(b)} className="h-7 w-7" />
-                </span>
-              ))}
-            </div>
-            <Button className="text-xl" onClick={onStart}>
-              Avvia il miscelatore
-            </Button>
-          </>
+          <Button className="text-xl duration-500 animate-in fade-in zoom-in-90" onClick={onStart}>
+            Abbina i principi →
+          </Button>
         ) : (
           <p className="text-lg text-muted">Per ogni componente: prima lo strumento, poi la risorsa.</p>
         )}

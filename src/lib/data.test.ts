@@ -66,7 +66,9 @@ test("dati coerenti", () => {
 });
 
 // Tutte le lavorazioni possibili (strumento + risorsa che dà almeno un principio),
-// combinate a due a due: quante coppie di principi sono maleodoranti?
+// combinate a due a due; il giocatore abbina a mano, quindi conta ogni coppia
+// principio del primo × principio del secondo: quante sono maleodoranti?
+// (= quanto spesso sbaglia chi abbina a caso)
 test("maleodoranti vicini all'obiettivo e ricette raggiungibili", () => {
   const comps = d.resources.flatMap(r =>
     Object.entries(r.principles)
@@ -80,7 +82,7 @@ test("maleodoranti vicini all'obiettivo e ricette raggiungibili", () => {
     comps.forEach((a, i) =>
       comps.slice(i).forEach(b => {
         if (findSpecial(t, a.r, b.r)) return;
-        for (const [x, y] of pairPrinciples(a.ps, b.ps)) {
+        for (const [x, y] of a.ps.flatMap(x => b.ps.map(y => [x, y] as const))) {
           pairs++;
           const r = findRecipe(t, x, y);
           if (r) used.add(r.name);
@@ -112,7 +114,7 @@ test("risoluzione", () => {
   expect(r1.items).toEqual([expect.objectContaining({ type: "success", qty: 1 })]);
   // stessa coppia tre volte → ×3
   expect(resolve(d, p, talent, comp([x, x, x]), comp([y, y, y]), ok).items[0].qty).toBe(3);
-  // accoppiamento in ordine: i principi senza compagno vanno persi
+  // di default accoppiamento in ordine: i principi senza compagno vanno persi
   expect(resolve(d, p, talent, comp([x, x, x]), comp([y]), ok).items[0].qty).toBe(1);
   // coppia senza ricetta → maleodorante, che si somma e va in fondo
   const none = d.principles.map(q => q.id).flatMap(a => d.principles.map(q => [a, q.id])).find(([a, b]) => !findRecipe(t, a, b))!;
@@ -120,6 +122,10 @@ test("risoluzione", () => {
   expect(mix.type).toBe("success");
   expect(mix.items.map(i => i.type)).toEqual(["success", "stinky"]);
   expect(resolve(d, p, talent, comp([none[0]]), comp([none[1]]), ok).type).toBe("stinky");
+  // abbinamento manuale: contano solo le coppie scelte dal giocatore
+  const manual = resolve(d, p, talent, comp([none[0], x]), comp([y, none[1]]), ok, [[x, y]]);
+  expect(manual.items).toEqual([expect.objectContaining({ type: "success", qty: 1 })]);
+  expect(resolve(d, p, talent, comp([x, x]), comp([y, y]), ok, [[x, y], [x, y]]).items[0].qty).toBe(2);
   // ricetta speciale: vale per quella coppia di risorse e ha la precedenza
   const sp = Object.values(d.talents).find(v => v.specials?.length)!;
   const spId = Object.keys(d.talents).find(k => d.talents[k] === sp)!;

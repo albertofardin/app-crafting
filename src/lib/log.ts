@@ -10,6 +10,7 @@ export interface LogEntry {
   talent: string;
   // tool e principles assenti nelle voci registrate prima degli strumenti
   resources: { id: string; name: string; tag: string; tool?: string; principles?: string[] }[];
+  pairs?: [string, string][]; // coppie di principi scelte dal giocatore (assente nelle voci più vecchie)
   precision: number;
   speed?: number; // assente nelle voci registrate prima della sua introduzione
   durationSeconds: number;
