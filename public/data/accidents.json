@@ -1,0 +1,54 @@
+{
+  "minBrews": 6,
+  "maxBrews": 12,
+  "list": [
+    {
+      "id": "fumi-tossici",
+      "title": "Fumi tossici",
+      "text": "Sei rimasto troppo a lungo tra i fumi tossici del laboratorio: la stanza gira e i pensieri si confondono.",
+      "call": "CONFUSIONE! per 10 minuti"
+    },
+    {
+      "id": "schizzo",
+      "title": "Uno schizzo negli occhi",
+      "text": "Maneggiando gli ingredienti, uno schizzo della miscela ti finisce dritto in un occhio.",
+      "call": "ACCECATO! per 10 minuti"
+    },
+    {
+      "id": "ritorno-di-fiamma",
+      "title": "Ritorno di fiamma",
+      "text": "Chino sul fuoco, una goccia del tuo sudore cade nella miscela: il calderone divampa all'improvviso.",
+      "call": "AREA! FUOCO! 3 metri!"
+    },
+    {
+      "id": "polveri",
+      "title": "Polveri sottili",
+      "text": "Le polveri del mortaio ti entrano in gola e nei polmoni: non riesci a smettere di tossire.",
+      "call": "MUTO! per 10 minuti"
+    },
+    {
+      "id": "vapori",
+      "title": "Vapori allucinogeni",
+      "text": "I vapori dell'alambicco ti mostrano ombre che strisciano lungo le pareti. Sono lì per te.",
+      "call": "PAURA! per 5 minuti"
+    },
+    {
+      "id": "esplosione",
+      "title": "Piccola esplosione",
+      "text": "Una bolla scoppia con un tonfo sordo e l'onda d'urto ti getta all'indietro.",
+      "call": "ATTERRATO!"
+    },
+    {
+      "id": "torpore",
+      "title": "Aroma dolciastro",
+      "text": "Un profumo dolce e pesante sale dalla miscela: le palpebre si fanno di piombo.",
+      "call": "SONNO! per 5 minuti"
+    },
+    {
+      "id": "mani-ustionate",
+      "title": "Mani ustionate",
+      "text": "Il crogiolo era molto più caldo di quanto sembrasse: le dita ti si coprono di vesciche.",
+      "call": "DEBOLEZZA! per 10 minuti"
+    }
+  ]
+}

@@ -37,6 +37,7 @@ export interface Player {
   precision: number; // 1, 2 o 3: probabilità di riuscita
   speed: number; // 1, 2 o 3: riduce il tempo di preparazione
   talents: string[]; // id dei talenti appresi (potions, ointments, elixirs…)
+  accidents: boolean; // true = può subire incidenti di laboratorio, false = esonerato
 }
 
 export interface Outcome {
@@ -82,6 +83,20 @@ export interface Config {
   logPassword: string;
 }
 
+// incidente di laboratorio (accidents.json): racconto + chiamata da subire
+export interface Accident {
+  id: string;
+  title: string;
+  text: string;
+  call: string; // es. "CONFUSIONE! per 10 minuti"
+}
+
+export interface Accidents {
+  minBrews: number; // l'incidente arriva tra la preparazione numero minBrews...
+  maxBrews: number; // ...e la numero maxBrews (estratta a caso, per personaggio)
+  list: Accident[];
+}
+
 export interface Data {
   config: Config;
   players: Player[];
@@ -89,6 +104,7 @@ export interface Data {
   tools: Tool[];
   principles: Principle[];
   talents: Record<string, Talent>;
+  accidents: Accidents;
 }
 
 export type OutcomeType = "success" | "stinky" | "failure";
@@ -118,10 +134,10 @@ const load = async (file: string) => {
 };
 
 export async function loadData(): Promise<Data> {
-  const [config, players, resources, tools, principles, talents] = await Promise.all(
-    ["config", "players", "resources", "tools", "principles", "talents"].map(load)
+  const [config, players, resources, tools, principles, talents, accidents] = await Promise.all(
+    ["config", "players", "resources", "tools", "principles", "talents", "accidents"].map(load)
   );
-  return { config, players, resources, tools, principles, talents };
+  return { config, players, resources, tools, principles, talents, accidents };
 }
 
 export const findPlayer = (d: Data, tag: string) => d.players.find(p => normalizeTag(p.nfc) === tag);

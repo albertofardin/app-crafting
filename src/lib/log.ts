@@ -16,6 +16,7 @@ export interface LogEntry {
   // wasted = uno strumento non ha ricavato nulla e la risorsa è andata persa
   outcome: OutcomeType | "cancelled" | "wasted";
   result: string | null; // es. "Pozione di Brace Vitale ×2 + Composto maleodorante"
+  accident?: { id: string; title: string; call: string }; // incidente subito a fine preparazione
 }
 
 const KEY = "crafting-log";

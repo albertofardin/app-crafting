@@ -1,6 +1,7 @@
 // `bun test` (o `bun run check-data`): controlla la coerenza dei JSON dopo
 // averli modificati a mano, la percentuale di maleodoranti e la logica delle ricette.
 import { expect, test } from "bun:test";
+import accidents from "../../public/data/accidents.json";
 import config from "../../public/data/config.json";
 import players from "../../public/data/players.json";
 import principles from "../../public/data/principles.json";
@@ -8,9 +9,10 @@ import resources from "../../public/data/resources.json";
 import talents from "../../public/data/talents.json";
 import tools from "../../public/data/tools.json";
 import { existsSync } from "fs";
+import { rollAccident, type Counter } from "./accidents";
 import { brewingSeconds, findRecipe, findSpecial, normalizeTag, pairPrinciples, resolve, type Data } from "./data";
 
-const d = { config, players, resources, tools, principles, talents } as unknown as Data;
+const d = { config, players, resources, tools, principles, talents, accidents } as unknown as Data;
 const img = (p: string) => existsSync(`${import.meta.dir}/../../public/${p}`);
 const TOLERANCE = 5; // punti percentuali di scarto ammessi da stinkyTarget
 
@@ -41,6 +43,7 @@ test("dati coerenti", () => {
     expect(Object.keys(d.config.successChance), `${p.id}: precision`).toContain(String(p.precision));
     expect(Object.keys(d.config.speedFactor), `${p.id}: speed`).toContain(String(p.speed));
     expect(Array.isArray(p.talents), `${p.id}: talents deve essere una lista`).toBe(true);
+    expect(typeof p.accidents, `${p.id}: accidents obbligatorio, true o false`).toBe("boolean");
     for (const a of p.talents) expect(Object.keys(d.talents), `${p.id}: ${a}`).toContain(a);
   }
   for (const f of Object.values(d.config.speedFactor)) expect(f > 0 && f <= 1, `speedFactor ${f}: tra 0 e 1`).toBe(true);
@@ -135,4 +138,33 @@ test("risoluzione", () => {
   expect([1, 2, 3, 9].map(speed => brewingSeconds(d, { ...p, speed }, talent))).toEqual(
     [f[1], f[2], f[3], f[1]].map(v => Math.round(s * v))
   );
+});
+
+test("incidenti", () => {
+  const a = d.accidents;
+  expect(Number.isInteger(a.minBrews) && a.minBrews >= 1, "minBrews: intero da 1 in su").toBe(true);
+  expect(a.maxBrews >= a.minBrews, "maxBrews deve essere >= minBrews").toBe(true);
+  expect(a.list.length, "almeno un incidente").toBeGreaterThan(0);
+  expect(new Set(a.list.map(x => x.id)).size, "incidenti con id duplicato").toBe(a.list.length);
+  for (const x of a.list) for (const k of ["id", "title", "text", "call"] as const) expect(x[k]?.trim(), `${x.id}: ${k}`).toBeTruthy();
+
+  // la soglia cade tra minBrews e maxBrews, l'incidente arriva lì, poi il conto riparte
+  let rnd = 0;
+  const seq = () => (rnd = (rnd * 7919 + 0.37) % 1);
+  let c: Counter | undefined;
+  let last: string | undefined;
+  let since = 0;
+  for (let i = 0; i < 500; i++) {
+    const r = rollAccident(a, c, seq);
+    since++;
+    expect(r.counter.next >= a.minBrews && r.counter.next <= a.maxBrews).toBe(true);
+    if (r.accident) {
+      expect(since, "incidente fuori dall'intervallo").toBeGreaterThanOrEqual(a.minBrews);
+      expect(since).toBeLessThanOrEqual(a.maxBrews);
+      if (a.list.length > 1) expect(r.accident.id, "stesso incidente due volte di fila").not.toBe(last);
+      last = r.accident.id;
+      since = 0;
+    }
+    c = r.counter;
+  }
 });

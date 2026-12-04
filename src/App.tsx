@@ -18,6 +18,7 @@ import {
   speedFactor,
   successChance,
   summary,
+  type Accident,
   type Data,
   type OutcomeType,
   type Player,
@@ -25,6 +26,7 @@ import {
   type Resource,
   type ResultItem,
 } from "./lib/data";
+import { nextAccident } from "./lib/accidents";
 import { writeLog, type LogEntry } from "./lib/log";
 import { useNfc } from "./lib/useNfc";
 import Brewing from "./screens/Brewing";
@@ -55,7 +57,8 @@ type State =
       start: number;
       duration: number;
     }
-  | { s: "result"; talent?: string; type: OutcomeType; items: ResultItem[] }
+  // accident: incidente da mostrare prima dei risultati (tolto quando il giocatore lo ha letto)
+  | { s: "result"; talent?: string; type: OutcomeType; items: ResultItem[]; accident?: Accident }
   | { s: "logbook" };
 
 const IDLE: State = { s: "idle" };
@@ -262,7 +265,7 @@ export default function App() {
 
   const log = (
     st: Extract<State, { s: "brewing" }>,
-    end: Pick<LogEntry, "outcome" | "result">,
+    end: Pick<LogEntry, "outcome" | "result" | "accident">,
   ) =>
     writeLog({
       date: new Date().toISOString(),
@@ -289,12 +292,15 @@ export default function App() {
       principles: x.principles,
     }));
     const { type, items } = resolve(data, state.player, state.talent, a, b);
+    // i personaggi con accidents: false non subiscono incidenti (e il loro contatore non avanza)
+    const accident = state.player.accidents ? nextAccident(data.accidents, state.player.id) : undefined;
     log(state, {
       outcome: type,
       result: type === "failure" ? null : summary(items),
+      ...(accident && { accident: { id: accident.id, title: accident.title, call: accident.call } }),
     });
     setConfirm(false);
-    setState({ s: "result", talent: state.talent, type, items });
+    setState({ s: "result", talent: state.talent, type, items, accident });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, data]);
 
@@ -380,6 +386,8 @@ export default function App() {
         <Result
           type={state.type}
           items={state.items}
+          accident={state.accident}
+          onAccidentRead={() => setState({ ...state, accident: undefined })}
           onDone={() => setState(IDLE)}
         />
       )}

@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import Button from "../components/Button";
-import type { OutcomeType, ResultItem } from "../lib/data";
+import type { Accident as AccidentData, OutcomeType, ResultItem } from "../lib/data";
+import Accident from "./Accident";
 import { cn } from "../lib/cn";
 
 // il successo tiene il colore del talento (ereditato da App); gli altri esiti lo sostituiscono
@@ -31,7 +32,16 @@ const Qty = ({ n, className }: { n: number; className?: string }) =>
 
 // Risultato: la riga principale in grande, le altre (altre ricette o
 // maleodoranti della stessa miscela) in riquadri più piccoli sotto.
-const Result = ({ type, items, onDone }: { type: OutcomeType; items: ResultItem[]; onDone: () => void }) => {
+interface Props {
+  type: OutcomeType;
+  items: ResultItem[];
+  accident?: AccidentData; // se presente, si mostra prima dei risultati
+  onAccidentRead: () => void;
+  onDone: () => void;
+}
+
+const Result = ({ type, items, accident, onAccidentRead, onDone }: Props) => {
+  if (accident) return <Accident accident={accident} onContinue={onAccidentRead} />;
   const { label, color } = STYLE[type];
   const [main, ...rest] = items;
   const compact = rest.length > 0;

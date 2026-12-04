@@ -141,7 +141,14 @@ const Logbook = ({ data, onClose }: { data: Data; onClose: () => void }) => {
                       {OUTCOMES[v.outcome].entry}
                     </span>
                   </td>
-                  <td>{v.result ?? "—"}</td>
+                  <td>
+                    {v.result ?? "—"}
+                    {v.accident && (
+                      <span className="mt-1 block text-sm font-semibold text-fail" title={v.accident.title}>
+                        ⚠ {v.accident.call}
+                      </span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -8,18 +8,19 @@ bun dev            # sviluppo (http://localhost:5173)
 bun run build      # build statica in dist/
 bun run preview    # serve dist/ (offline attivo solo in build)
 bun run check-data # controlla i JSON dopo averli modificati
-bun run manuale    # rigenera il manuale PDF per i master (manuale/manuale-master.pdf)
+bun run manuale    # rigenera il manuale PDF per i master (manuale/Manuale Alchimia.pdf)
 ```
 
 ## Dati (modificabili a mano, anche dentro `dist/data/` dopo la build)
 
 | File | Contenuto |
 |---|---|
-| `public/data/players.json` | `nfc` (UID del cartellino), `precision` (1-3: probabilità di riuscita), `speed` (1-3: riduce i tempi), `talents`: talenti appresi, es. `["potions", "elixirs"]` (gli altri compaiono bloccati) |
+| `public/data/players.json` | `nfc` (UID del cartellino), `precision` (1-3: probabilità di riuscita), `speed` (1-3: riduce i tempi), `talents`: talenti appresi, es. `["potions", "elixirs"]` (gli altri compaiono bloccati); `accidents` (obbligatorio, `true` / `false`): se il personaggio subisce gli incidenti di laboratorio (`false` = esonerato) |
 | `public/data/resources.json` | 12 risorse: `nfc` è una lista (più copie fisiche dello stesso cartellino), `type`: vegetale / animale, `rarity`: comune / non comune / rara / leggendaria, `principles`: per ogni strumento i principi estratti, in ordine (`[]` = lo strumento non ne ricava nulla) |
 | `public/data/tools.json` | i 3 strumenti: `nfc`, `name`, `verb` ("triturare"), `working` ("Triturando", durante la lavorazione), `color`, `image` |
 | `public/data/principles.json` | gli 8 principi: `id`, `name`, `color` (il simbolo è disegnato nel codice, in `src/components/PrincipleBadge.tsx`) |
 | `public/data/talents.json` | per ogni talento (`potions`, `ointments`, `elixirs`): `name`, `image` di default, `color` (accento dell'app mentre si pratica quell'arte, es. `"#ff4d6d"`), `minutes` (tempo di preparazione a velocità 1), `recipes` (coppie di principi, ordine indifferente) e `specials` (ricette speciali su una coppia di risorse, con qualunque strumento) |
+| `public/data/accidents.json` | incidenti di laboratorio: `minBrews` e `maxBrews` (l'incidente arriva a una preparazione estratta a caso in questo intervallo, per personaggio) e `list` con `id`, `title`, `text` (cosa legge il giocatore) e `call` (la chiamata da subire, es. `"CONFUSIONE! per 10 minuti"`) |
 | `public/data/config.json` | `successChance`: % di riuscita per livello di precisione (70 / 85 / 100); `speedFactor`: moltiplicatore dei tempi per livello di velocità (1 = tempo normale, 0.75 = −25% tempo, 0.5 = −50% tempo); `principlesPerRarity`: quanti principi dà una risorsa (1 / 2 / 3 / 3); `stinkyTarget`: % di maleodoranti a cui tendere (60); `idleSeconds` prima del ritorno all'attesa; testi di `stinky` (maleodorante) e `failure` (fallimento); `logPassword` |
 
 Tempo di preparazione = `minutes` del talento × `speedFactor` del giocatore. Con i valori attuali:
@@ -41,11 +42,13 @@ Immagini in `public/images/`: PNG quadrati con sfondo trasparente, consigliati 5
 5. Le **ricette speciali** (`specials`, quelle con le risorse leggendarie) valgono per quella coppia di risorse con qualunque strumento, hanno la precedenza e danno 1 risultato.
 6. La **precisione** si tira a fine brewing, solo se la miscela darebbe almeno una ricetta: se fallisce le risorse sono perse e non si ottiene nulla, ma la combinazione era giusta e si può ritentare con nuove copie delle stesse risorse. Una miscela tutta maleodorante resta tale qualunque sia la precisione: quelle coppie non daranno mai altro, bisogna cambiare risorse o strumenti.
 
+7. **Incidenti di laboratorio**: ogni personaggio ha un contatore delle preparazioni completate (non quelle annullate). Quando raggiunge una soglia estratta a caso tra `minBrews` e `maxBrews`, a fine preparazione e prima dei risultati compare un incidente casuale (mai lo stesso due volte di fila per quel personaggio) con la chiamata da subire dopo aver preso nota dei risultati; poi il contatore riparte con una nuova soglia. Il registro annota l'incidente. I contatori stanno nel localStorage del tablet (chiave `crafting-accidents`) e "Azzera registro" non li tocca. Solo i personaggi con `"accidents": true` in `players.json` subiscono incidenti; con `false` sono esonerati (e il loro contatore non avanza).
+
 `check-data` controlla che ogni risorsa abbia il numero giusto di principi per la sua rarità, calcola su tutte le combinazioni possibili la percentuale di coppie maleodoranti di ogni talento (deve restare entro ±5 punti da `stinkyTarget`) e segnala le ricette che nessuna combinazione può produrre.
 
 ## Manuale per i master
 
-`bun run manuale` fa la build, apre l'app in Chrome headless (servita da `vite preview`), ne fotografa le schermate simulando le scansioni NFC e genera `manuale/manuale-master.pdf` (A4 orizzontale). Il manuale contiene regole, schermate, parametri e personaggi, strumenti, principi, la matrice risorse × strumenti, le schede delle risorse e, per ogni talento, la matrice dei principi e le ricette con esempi di combinazioni. **Contiene tutte le ricette: è solo per i master.** Va rilanciato dopo ogni modifica ai JSON. Lo script è `scripts/manuale.ts` e non ha dipendenze: serve solo Google Chrome (su macOS lo trova da solo, altrimenti `CHROME=/percorso/del/browser bun run manuale`). La cartella `manuale/` è esclusa da git.
+`bun run manuale` fa la build, apre l'app in Chrome headless (servita da `vite preview`), ne fotografa le schermate simulando le scansioni NFC e genera `manuale/Manuale Alchimia.pdf` (A4 orizzontale). Il manuale contiene regole, schermate, parametri e personaggi, strumenti, principi, la matrice risorse × strumenti, le schede delle risorse e, per ogni talento, la matrice dei principi e le ricette con esempi di combinazioni. **Contiene tutte le ricette: è solo per i master.** Va rilanciato dopo ogni modifica ai JSON. Lo script è `scripts/manuale.ts` e non ha dipendenze: serve solo Google Chrome (su macOS lo trova da solo, altrimenti `CHROME=/percorso/del/browser bun run manuale`). La cartella `manuale/` è esclusa da git.
 
 ### Scontornare immagini con sfondo scuro
 

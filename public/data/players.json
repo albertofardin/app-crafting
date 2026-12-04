@@ -5,7 +5,8 @@
     "nfc": "PG-001",
     "precision": 2,
     "speed": 2,
-    "talents": ["potions", "ointments"]
+    "talents": ["potions", "ointments"],
+    "accidents": true
   },
   {
     "id": "fratello-aldric",
@@ -13,7 +14,8 @@
     "nfc": "PG-002",
     "precision": 1,
     "speed": 1,
-    "talents": ["ointments", "elixirs"]
+    "talents": ["ointments", "elixirs"],
+    "accidents": true
   },
   {
     "id": "morwen",
@@ -21,6 +23,7 @@
     "nfc": "PG-003",
     "precision": 3,
     "speed": 3,
-    "talents": ["potions", "ointments", "elixirs"]
+    "talents": ["potions", "ointments", "elixirs"],
+    "accidents": true
   }
 ]

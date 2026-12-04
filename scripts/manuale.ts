@@ -2,7 +2,7 @@
 // le tabelle di risorse, strumenti, principi e ricette, con le immagini.
 // Spoiler totale: NON è per i giocatori.
 //
-//   bun run manuale            (fa la build e poi genera manuale/manuale-master.pdf)
+//   bun run manuale            (fa la build e poi genera "manuale/Manuale Alchimia.pdf")
 //
 // Va rilanciato dopo ogni modifica ai JSON in public/data/. Serve Google Chrome
 // (o Chromium): percorso di default per macOS, altrimenti variabile CHROME=/percorso.
@@ -32,7 +32,7 @@ import {
 const ROOT = join(import.meta.dir, "..");
 const PUBLIC = join(ROOT, "public");
 const OUT_DIR = join(ROOT, "manuale");
-const OUT = join(OUT_DIR, "manuale-master.pdf");
+const OUT = join(OUT_DIR, "Manuale Alchimia.pdf");
 const PORT = 4319;
 const WORK_MS = 3500; // come in App.tsx: durata della lavorazione di un componente
 const CHROME =
@@ -48,6 +48,7 @@ const d: Data = {
   tools: json("tools.json"),
   principles: json("principles.json"),
   talents: json("talents.json"),
+  accidents: json("accidents.json"),
 };
 const talentIds = Object.keys(d.talents);
 const tool = (id: string) => d.tools.find(t => t.id === id)!;
@@ -217,15 +218,47 @@ function html(shots: { file: string; title: string; text: string }[]) {
     </div>
     <p class="note">Principi per rarità: ${Object.entries(c.principlesPerRarity).map(([k, v]) => `${k} ${v}`).join(" · ")}. Obiettivo maleodoranti: ${c.stinkyTarget}% delle coppie di principi possibili (${talentIds.map(id => `${esc(d.talents[id].name)} ${stats[id].pct}%`).join(", ")}).</p>
     <h3>Personaggi</h3>
-    <table><tr><th>Nome</th><th>Cartellino</th><th>Precisione</th><th>Velocità</th><th>Talenti appresi e tempi</th></tr>
+    <table><tr><th>Nome</th><th>Cartellino</th><th>Precisione</th><th>Velocità</th><th>Talenti appresi e tempi</th><th>Incidenti</th></tr>
     ${d.players
       .map(
         p => `<tr><td><b>${esc(p.name)}</b> <small>${esc(p.id)}</small></td><td>${tag(p.nfc)}</td>
         <td>${p.precision} <small>(${c.successChance[p.precision] ?? "?"}%)</small></td>
         <td>${p.speed} <small>(${speedLabel(c.speedFactor[p.speed] ?? 1)})</small></td>
-        <td>${p.talents.map(t => `${talentChip(t)} ${formatMinutes(brewingSeconds(d, p, t))}`).join(" &nbsp; ")}</td></tr>`
+        <td>${p.talents.map(t => `${talentChip(t)} ${formatMinutes(brewingSeconds(d, p, t))}`).join(" &nbsp; ")}</td>
+        <td>${p.accidents ? `<small>sì</small>` : `<b>esonerato</b>`}</td></tr>`
       )
       .join("")}</table>`
+  );
+
+  // incidenti
+  const A = d.accidents;
+  section(
+    "incidenti",
+    "Incidenti di laboratorio",
+    `<div class="cols">
+      <div>
+        <h3>Come funzionano</h3>
+        <ul>
+          <li>Ogni personaggio ha un <b>contatore</b> delle preparazioni portate a termine (riuscite, maleodoranti o fallite; non quelle annullate).</li>
+          <li>Quando il contatore raggiunge una <b>soglia estratta a caso tra ${A.minBrews} e ${A.maxBrews}</b>, a fine preparazione e <b>prima dei risultati</b> compare un incidente. Poi il contatore riparte da zero con una nuova soglia casuale.</li>
+          <li>L'incidente è estratto a caso tra i ${A.list.length} disponibili e <b>non è mai uguale all'ultimo</b> subito dallo stesso personaggio: due giocatori alla stessa preparazione non vedono per forza lo stesso effetto, né lo vedono allo stesso momento.</li>
+          <li>Il giocatore legge l'incidente e preme <b>Vedi risultati</b>: prende nota dei risultati e poi <b>subisce la chiamata</b>.</li>
+          <li>Solo i personaggi con <code>"accidents": true</code> in <code>players.json</code> subiscono incidenti; con <code>false</code> sono <b>esonerati</b> (il contatore non avanza). Esonerati ora: ${d.players.filter(p => !p.accidents).map(p => esc(p.name)).join(", ") || "<i>nessuno</i>"}.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Per i master</h3>
+        <ul>
+          <li>Il registro segna l'incidente sotto il risultato (⚠ e la chiamata).</li>
+          <li>I contatori stanno nel browser del tablet: ogni tablet conta per conto suo e “Azzera registro” non li azzera (si azzerano solo cancellando i dati del sito).</li>
+          <li>Incidenti e intervallo si modificano in <code>public/data/accidents.json</code>: <code>minBrews</code>, <code>maxBrews</code> e la lista <code>list</code> (<code>id</code>, <code>title</code>, <code>text</code>, <code>call</code>). Poi <code>bun run check-data</code>.</li>
+        </ul>
+      </div>
+    </div>
+    <h3>Gli incidenti</h3>
+    <table class="accidents"><colgroup><col style="width:48mm"><col><col style="width:62mm"></colgroup>
+    <tr><th>Incidente</th><th>Cosa legge il giocatore</th><th>Chiamata</th></tr>
+    ${A.list.map(x => `<tr><td><b>${esc(x.title)}</b> <small>${esc(x.id)}</small></td><td>${esc(x.text)}</td><td class="call">${esc(x.call)}</td></tr>`).join("")}</table>`
   );
 
   // strumenti
@@ -420,6 +453,7 @@ code{font:700 8pt ui-monospace,Menlo,monospace;background:#efe6d4;border-radius:
 .matrix td.stinky{color:#9a9180;background:#f3efe6;font-size:6.5pt;text-align:center}
 .matrix td.mirror{background:repeating-linear-gradient(45deg,#faf7f0,#faf7f0 2mm,#f1ece2 2mm,#f1ece2 4mm)}
 .pb{break-before:page}
+.accidents .call{font-family:Cinzel,serif;font-weight:700;color:#c25a12;font-size:9.5pt}
 .recipes td{font-size:8.5pt}
 .recipes .num{text-align:center;font-weight:800;width:7mm}
 .rimg{width:11mm;height:11mm;display:block}
@@ -585,6 +619,12 @@ async function screenshots(tmp: string) {
     await fresh(result("failure", [{ type: "failure", outcome: d.config.failure, qty: 1 }]));
     await sleep(800);
     await shot("Fallimento.", "Tiro di precisione fallito su una miscela buona: risorse perse, ma si può ritentare con nuove copie delle stesse risorse.");
+    const acc = d.accidents.list[0];
+    if (acc) {
+      await fresh({ "crafting-in-progress": { s: "result", talent, type: ok.type, items: ok.items, accident: acc } });
+      await sleep(1200);
+      await shot("Incidente di laboratorio.", `Ogni ${d.accidents.minBrews}–${d.accidents.maxBrews} preparazioni (a caso) compare prima dei risultati; con “Vedi risultati” si passa al risultato normale.`);
+    }
 
     // registro con qualche voce d'esempio
     const now = Date.now();
@@ -607,7 +647,11 @@ async function screenshots(tmp: string) {
       const t = p.talents[0];
       const pr = diff[(i * 7) % diff.length];
       const [o, r] = ex(t, pr);
-      return [entry(i * 2, p, t, pr, o, r), entry(i * 2 + 1, p, t, best, i ? "failure" : "cancelled", null)];
+      const acc = d.accidents.list[i % Math.max(d.accidents.list.length, 1)];
+      return [
+        { ...entry(i * 2, p, t, pr, o, r), ...(i === 1 && acc && { accident: { id: acc.id, title: acc.title, call: acc.call } }) },
+        entry(i * 2 + 1, p, t, best, i ? "failure" : "cancelled", null),
+      ];
     });
     await fresh({ "crafting-log": log });
     await click("Registro");
