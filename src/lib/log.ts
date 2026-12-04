@@ -8,12 +8,14 @@ export interface LogEntry {
   date: string; // ISO 8601
   player: { id: string; name: string };
   talent: string;
-  resources: { id: string; name: string; tag: string }[];
+  // tool e principles assenti nelle voci registrate prima degli strumenti
+  resources: { id: string; name: string; tag: string; tool?: string; principles?: string[] }[];
   precision: number;
   speed?: number; // assente nelle voci registrate prima della sua introduzione
   durationSeconds: number;
-  outcome: OutcomeType | "cancelled";
-  result: string | null;
+  // wasted = uno strumento non ha ricavato nulla e la risorsa è andata persa
+  outcome: OutcomeType | "cancelled" | "wasted";
+  result: string | null; // es. "Pozione di Brace Vitale ×2 + Composto maleodorante"
 }
 
 const KEY = "crafting-log";

@@ -1,39 +1,65 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import Embers from "./components/Embers";
 import ConfirmModal, { PasswordModal } from "./components/Modal";
 import {
   brewingSeconds,
+  extract,
   findPlayer,
   findResource,
+  findTool,
   loadData,
   resolve,
   speedFactor,
   successChance,
+  summary,
   type Data,
-  type Outcome,
   type OutcomeType,
   type Player,
+  type Principle,
   type Resource,
+  type ResultItem,
 } from "./lib/data";
 import { writeLog, type LogEntry } from "./lib/log";
 import { useNfc } from "./lib/useNfc";
 import Brewing from "./screens/Brewing";
-import Crafting from "./screens/Crafting";
+import Crafting, { slotReady, type Slot } from "./screens/Crafting";
 import Idle from "./screens/Idle";
 import Logbook from "./screens/Logbook";
 import Result from "./screens/Result";
 import Welcome from "./screens/Welcome";
 
-type Scan = { tag: string; r: Resource };
+// componente pronto per il miscelatore: strumento + risorsa → principi
+type Worked = { tool: string; tag: string; r: Resource; principles: string[] };
 type State =
   | { s: "idle" }
   | { s: "welcome"; player: Player }
-  | { s: "crafting"; player: Player; talent: string; scans: Scan[] }
-  | { s: "brewing"; player: Player; talent: string; scans: Scan[]; start: number; duration: number }
-  | { s: "result"; talent?: string; type: OutcomeType; outcome: Outcome }
+  // used: cartellini risorsa già usati in questa ricetta (anche quelli sprecati)
+  | {
+      s: "crafting";
+      player: Player;
+      talent: string;
+      slots: [Slot, Slot];
+      used: string[];
+    }
+  | {
+      s: "brewing";
+      player: Player;
+      talent: string;
+      comps: Worked[];
+      start: number;
+      duration: number;
+    }
+  | { s: "result"; talent?: string; type: OutcomeType; items: ResultItem[] }
   | { s: "logbook" };
 
 const IDLE: State = { s: "idle" };
+const WORK_MS = 3500; // durata dell'animazione di lavorazione di un componente
 
 // Preparazione e risultato sopravvivono a un ricaricamento della pagina:
 // "start" è un orario assoluto, quindi la barra riprende dal punto giusto
@@ -42,7 +68,8 @@ const IN_PROGRESS = "crafting-in-progress";
 const restore = (): State => {
   try {
     const s = JSON.parse(localStorage.getItem(IN_PROGRESS) ?? "null");
-    if ((s?.s === "brewing" && s.talent) || s?.s === "result") return s;
+    if ((s?.s === "brewing" && s.comps) || (s?.s === "result" && s.items))
+      return s;
   } catch {
     // salvataggio illeggibile: si riparte dall'attesa
   }
@@ -56,7 +83,8 @@ export default function App() {
 
   useEffect(() => {
     try {
-      if (state.s === "brewing" || state.s === "result") localStorage.setItem(IN_PROGRESS, JSON.stringify(state));
+      if (state.s === "brewing" || state.s === "result")
+        localStorage.setItem(IN_PROGRESS, JSON.stringify(state));
       else localStorage.removeItem(IN_PROGRESS);
     } catch (e) {
       console.error("Stato non salvato", e);
@@ -68,19 +96,23 @@ export default function App() {
   const lastActivity = useRef(Date.now());
 
   useEffect(() => {
-    loadData().then(setData, e => setError(String(e)));
+    loadData().then(setData, (e) => setError(String(e)));
   }, []);
 
   // pre-carica tutte le immagini così finiscono nella cache offline
   useEffect(() => {
     if (!data) return;
     const urls = [
-      ...data.resources.map(r => r.image),
-      ...Object.values(data.talents).flatMap(a => [a.image, ...a.recipes.flatMap(r => r.image ?? [])]),
+      ...data.resources.map((r) => r.image),
+      ...data.tools.map((t) => t.image),
+      ...Object.values(data.talents).flatMap((a) => [
+        a.image,
+        ...a.recipes.flatMap((r) => r.image ?? []),
+      ]),
       data.config.stinky.image,
       data.config.failure.image,
     ];
-    urls.forEach(u => fetch(u).catch(() => {}));
+    urls.forEach((u) => fetch(u).catch(() => {}));
   }, [data]);
 
   const notify = (msg: string) => setToast({ msg, k: Date.now() });
@@ -101,7 +133,11 @@ export default function App() {
   // ritorno automatico all'attesa se il giocatore si allontana (non durante la preparazione)
   useEffect(() => {
     lastActivity.current = Date.now();
-    if (!data || !["welcome", "crafting", "result", "logbook"].includes(state.s)) return;
+    if (
+      !data ||
+      !["welcome", "crafting", "result", "logbook"].includes(state.s)
+    )
+      return;
     const touch = () => (lastActivity.current = Date.now());
     window.addEventListener("pointerdown", touch);
     const t = setInterval(() => {
@@ -116,7 +152,7 @@ export default function App() {
     };
   }, [state, data]);
 
-  useNfc(tag => {
+  useNfc((tag) => {
     if (!data || confirm || password || state.s === "logbook") return;
     lastActivity.current = Date.now();
     const player = findPlayer(data, tag);
@@ -124,37 +160,121 @@ export default function App() {
 
     if (state.s === "idle" || state.s === "welcome") {
       if (player) return setState({ s: "welcome", player });
-      return notify(r ? "Prima avvicina il tuo cartellino personaggio" : "Cartellino non riconosciuto");
+      return notify(
+        r ? "Prima avvicina il tuo ricettario" : "Ricettario non riconosciuto",
+      );
     }
-    if (state.s === "crafting" && state.scans.length < 2) {
-      if (!r) return notify(player ? "Questo è un cartellino personaggio: avvicina una risorsa" : "Cartellino non riconosciuto");
-      if (state.scans.some(x => x.tag === tag)) return notify("Hai già usato questo cartellino");
-      setState({ ...state, scans: [...state.scans, { tag, r }] });
+    if (state.s === "crafting") {
+      const i = state.slots.findIndex((x) => !slotReady(x));
+      if (i < 0) return notify("Componenti pronti: avvia il miscelatore");
+      const slot = state.slots[i];
+      if (slot.working) return notify("Attendi la fine della lavorazione");
+      const setSlot = (x: Slot, used = state.used) =>
+        setState({
+          ...state,
+          used,
+          slots: state.slots.map((y, j) => (j === i ? x : y)) as [Slot, Slot],
+        });
+
+      // uno strumento sceglie (o cambia) lo strumento del riquadro attivo
+      const tool = findTool(data, tag);
+      if (tool) return setSlot({ tool: tool.id });
+      if (!r)
+        return notify(
+          player
+            ? "Questo è un cartellino personaggio: avvicina uno strumento o una risorsa"
+            : "Cartellino non riconosciuto",
+        );
+      if (!slot.tool) return notify("Prima avvicina uno strumento");
+      if (state.used.includes(tag))
+        return notify("Hai già usato questo cartellino");
+      setSlot(
+        {
+          tool: slot.tool,
+          scan: { tag, r },
+          principles: extract(r, slot.tool),
+          working: true,
+        },
+        [...state.used, tag],
+      );
     }
   });
 
-  // dopo la seconda risorsa: un attimo per leggerla, poi si accende l'alambicco
+  // fine della lavorazione di un componente: compaiono i principi, oppure lo
+  // strumento non ne ricava nulla e la risorsa va persa (il riquadro si riapre)
   useEffect(() => {
-    if (state.s !== "crafting" || state.scans.length < 2 || !data) return;
-    const t = setTimeout(
-      () =>
-        setState({
-          ...state,
-          s: "brewing",
-          start: Date.now(),
-          duration: brewingSeconds(data, state.player, state.talent),
-        }),
-      1800
-    );
+    if (state.s !== "crafting" || !data) return;
+    const i = state.slots.findIndex((x) => x.working);
+    if (i < 0) return;
+    const t = setTimeout(() => {
+      const x = state.slots[i];
+      let next: Slot = { ...x, working: false };
+      if (!x.principles?.length && x.scan && x.tool) {
+        next = {
+          tool: x.tool,
+          wasted: { tool: x.tool, resource: x.scan.r.id },
+        };
+        writeLog({
+          date: new Date().toISOString(),
+          player: { id: state.player.id, name: state.player.name },
+          talent: state.talent,
+          resources: [
+            {
+              id: x.scan.r.id,
+              name: x.scan.r.name,
+              tag: x.scan.tag,
+              tool: x.tool,
+              principles: [],
+            },
+          ],
+          precision: state.player.precision,
+          speed: state.player.speed,
+          durationSeconds: 0,
+          outcome: "wasted",
+          result: null,
+        });
+      }
+      setState({
+        ...state,
+        slots: state.slots.map((y, j) => (j === i ? next : y)) as [Slot, Slot],
+      });
+    }, WORK_MS);
     return () => clearTimeout(t);
   }, [state, data]);
 
-  const log = (st: Extract<State, { s: "brewing" }>, end: Pick<LogEntry, "outcome" | "result">) =>
+  const startBrewing = () => {
+    if (state.s !== "crafting" || !data || !state.slots.every(slotReady))
+      return;
+    setState({
+      s: "brewing",
+      player: state.player,
+      talent: state.talent,
+      comps: state.slots.map((x) => ({
+        tool: x.tool!,
+        tag: x.scan!.tag,
+        r: x.scan!.r,
+        principles: x.principles!,
+      })),
+      start: Date.now(),
+      duration: brewingSeconds(data, state.player, state.talent),
+    });
+  };
+
+  const log = (
+    st: Extract<State, { s: "brewing" }>,
+    end: Pick<LogEntry, "outcome" | "result">,
+  ) =>
     writeLog({
       date: new Date().toISOString(),
       player: { id: st.player.id, name: st.player.name },
       talent: st.talent,
-      resources: st.scans.map(x => ({ id: x.r.id, name: x.r.name, tag: x.tag })),
+      resources: st.comps.map((x) => ({
+        id: x.r.id,
+        name: x.r.name,
+        tag: x.tag,
+        tool: x.tool,
+        principles: x.principles,
+      })),
       precision: st.player.precision,
       speed: st.player.speed,
       durationSeconds: Math.round((Date.now() - st.start) / 1000),
@@ -163,16 +283,24 @@ export default function App() {
 
   const finish = useCallback(() => {
     if (state.s !== "brewing" || !data) return;
-    const [a, b] = state.scans.map(x => x.r.id);
-    const { type, outcome } = resolve(data, state.player, state.talent, a, b);
-    log(state, { outcome: type, result: type === "failure" ? null : outcome.name });
+    const [a, b] = state.comps.map((x) => ({
+      tool: x.tool,
+      resource: x.r.id,
+      principles: x.principles,
+    }));
+    const { type, items } = resolve(data, state.player, state.talent, a, b);
+    log(state, {
+      outcome: type,
+      result: type === "failure" ? null : summary(items),
+    });
     setConfirm(false);
-    setState({ s: "result", talent: state.talent, type, outcome });
+    setState({ s: "result", talent: state.talent, type, items });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, data]);
 
   const cancel = () => {
-    if (state.s === "brewing") log(state, { outcome: "cancelled", result: null });
+    if (state.s === "brewing")
+      log(state, { outcome: "cancelled", result: null });
     setConfirm(false);
     setState(IDLE);
   };
@@ -186,29 +314,59 @@ export default function App() {
   if (!data) return null;
 
   // colore d'accento: quello dell'arte in corso (talents.json), altrimenti oro
-  const talent = "talent" in state && state.talent ? data.talents[state.talent] : undefined;
-  const accent = { "--primary": talent?.color ?? "var(--gold)" } as CSSProperties;
+  const talent =
+    "talent" in state && state.talent ? data.talents[state.talent] : undefined;
+  const accent = {
+    "--primary": talent?.color ?? "var(--gold)",
+  } as CSSProperties;
+  const principle = (id: string): Principle =>
+    data.principles.find((p) => p.id === id) ?? {
+      id,
+      name: id,
+      color: "#9d94ab",
+    };
 
   return (
     <main className="relative h-full" style={accent}>
       <Embers />
       {state.s === "idle" && <Idle onLogbook={() => setPassword(true)} />}
-      {state.s === "logbook" && <Logbook data={data} onClose={() => setState(IDLE)} />}
+      {state.s === "logbook" && (
+        <Logbook data={data} onClose={() => setState(IDLE)} />
+      )}
       {state.s === "welcome" && (
         <Welcome
           data={data}
           player={state.player}
-          onChoose={a => setState({ s: "crafting", player: state.player, talent: a, scans: [] })}
+          onChoose={(a) =>
+            setState({
+              s: "crafting",
+              player: state.player,
+              talent: a,
+              slots: [{}, {}],
+              used: [],
+            })
+          }
         />
       )}
       {state.s === "crafting" && (
-        <Crafting talent={talent?.name ?? ""} player={state.player.name} resources={state.scans.map(x => x.r)} />
+        <Crafting
+          data={data}
+          talent={talent?.name ?? ""}
+          player={state.player.name}
+          slots={state.slots}
+          workMs={WORK_MS}
+          onStart={startBrewing}
+        />
       )}
       {state.s === "brewing" && (
         <Brewing
           talent={talent?.name ?? ""}
           player={state.player.name}
-          resources={state.scans.map(x => x.r)}
+          components={state.comps.map((x) => ({
+            tool: data.tools.find((t) => t.id === x.tool) ?? data.tools[0],
+            resource: x.r,
+            principles: x.principles.map(principle),
+          }))}
           start={state.start}
           duration={state.duration}
           precision={state.player.precision}
@@ -218,7 +376,13 @@ export default function App() {
           onDone={finish}
         />
       )}
-      {state.s === "result" && <Result type={state.type} outcome={state.outcome} onDone={() => setState(IDLE)} />}
+      {state.s === "result" && (
+        <Result
+          type={state.type}
+          items={state.items}
+          onDone={() => setState(IDLE)}
+        />
+      )}
 
       {state.s !== "idle" && state.s !== "result" && state.s !== "logbook" && (
         <button
@@ -256,7 +420,7 @@ export default function App() {
         text={
           state.s === "brewing"
             ? "Il composto sta ancora ribollendo: se te ne vai ora la ricetta andrà perduta, insieme alle risorse."
-            : "Sei sicuro di voler annullare la ricetta in corso e tornare alla schermata iniziale?"
+            : "Vuoi annullare la ricetta e tornare alla schermata iniziale? Le risorse che hai già lavorato non andranno perse."
         }
         cancelLabel="Resta"
         confirmLabel="Abbandona"

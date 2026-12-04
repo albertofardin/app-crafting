@@ -1,0 +1,10 @@
+[
+  { "id": "fire", "name": "Fuoco", "color": "#ff5a3c" },
+  { "id": "water", "name": "Acqua", "color": "#4da3ff" },
+  { "id": "earth", "name": "Terra", "color": "#8fbf5a" },
+  { "id": "air", "name": "Aria", "color": "#a8e4ff" },
+  { "id": "salt", "name": "Sale", "color": "#f1ebe2" },
+  { "id": "sulfur", "name": "Zolfo", "color": "#ffd23f" },
+  { "id": "mercury", "name": "Mercurio", "color": "#c0c8d8" },
+  { "id": "ether", "name": "Etere", "color": "#b57bff" }
+]

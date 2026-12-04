@@ -42,6 +42,21 @@ export default {
           "20%,60%": { transform: "translateX(-10px)" },
           "40%,80%": { transform: "translateX(10px)" },
         },
+        // lavorazione degli strumenti
+        grind: {
+          "0%,100%": { transform: "rotate(-10deg) translateY(0)" },
+          "50%": { transform: "rotate(10deg) translateY(6px)" },
+        },
+        flicker: {
+          "0%,100%": { transform: "scale(1)", filter: "brightness(1)" },
+          "30%": { transform: "scale(1.04)", filter: "brightness(1.3)" },
+          "60%": { transform: "scale(.98)", filter: "brightness(.9)" },
+        },
+        drip: {
+          "0%,100%": { transform: "translateY(0) rotate(-3deg)" },
+          "50%": { transform: "translateY(-8px) rotate(3deg)" },
+        },
+        "fill-bar": { from: { width: "0%" }, to: { width: "100%" } },
         breathe: {
           "0%,100%": { transform: "scale(.9)", opacity: ".55" },
           "50%": { transform: "scale(1.08)", opacity: "1" },
@@ -58,6 +73,10 @@ export default {
         bubble: "bubble 3s ease-in infinite",
         shimmer: "shimmer 1s linear infinite",
         shake: "shake .6s ease-in-out 1",
+        grind: "grind .5s ease-in-out infinite",
+        flicker: "flicker .4s ease-in-out infinite",
+        drip: "drip 1.2s ease-in-out infinite",
+        "fill-bar": "fill-bar linear forwards",
         breathe: "breathe 5s ease-in-out infinite",
         ripple: "ripple 2.4s ease-out infinite",
         "spin-slow": "spin 18s linear infinite",

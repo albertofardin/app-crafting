@@ -6,7 +6,8 @@
     "type": "vegetale",
     "rarity": "comune",
     "description": "Cresce sulle lapidi dove la fiamma si è spenta. Al tatto sbriciola come cenere tiepida, e conserva un ricordo sbiadito di calore.",
-    "image": "images/risorse/muschio-cinereo.png"
+    "image": "images/risorse/muschio-cinereo.png",
+    "principles": { "mortar": ["earth"], "crucible": ["fire"], "alembic": ["air"] }
   },
   {
     "id": "giglio-crepuscolo",
@@ -15,7 +16,8 @@
     "type": "vegetale",
     "rarity": "non comune",
     "description": "Fiorisce solo nell'ora in cui il sole muore. I suoi petali violacei si chiudono se toccati da mani impure.",
-    "image": "images/risorse/giglio-crepuscolo.png"
+    "image": "images/risorse/giglio-crepuscolo.png",
+    "principles": { "mortar": ["earth", "air"], "crucible": ["ether", "fire"], "alembic": ["water", "ether"] }
   },
   {
     "id": "radice-sanguinella",
@@ -24,7 +26,8 @@
     "type": "vegetale",
     "rarity": "comune",
     "description": "Radice nodosa che affonda nei campi di battaglia dimenticati. Spezzata, trasuda una linfa rossa e densa come sangue.",
-    "image": "images/risorse/radice-sanguinella.png"
+    "image": "images/risorse/radice-sanguinella.png",
+    "principles": { "mortar": ["earth"], "crucible": ["sulfur"], "alembic": ["water"] }
   },
   {
     "id": "fungo-lumescente",
@@ -33,7 +36,8 @@
     "type": "vegetale",
     "rarity": "non comune",
     "description": "Pallido fungo delle gallerie profonde. Brilla di una luce fredda che i minatori seguono, e che troppo spesso non li riporta indietro.",
-    "image": "images/risorse/fungo-lumescente.png"
+    "image": "images/risorse/fungo-lumescente.png",
+    "principles": { "mortar": ["earth", "salt"], "crucible": ["mercury", "fire"], "alembic": ["ether", "water"] }
   },
   {
     "id": "rovo-cavo",
@@ -42,7 +46,8 @@
     "type": "vegetale",
     "rarity": "rara",
     "description": "Le spine di questo rovo sono vuote come ossa d'uccello. Si dice che i rovi cavi crescano dove un pellegrino ha perso la speranza.",
-    "image": "images/risorse/rovo-cavo.png"
+    "image": "images/risorse/rovo-cavo.png",
+    "principles": { "mortar": ["earth", "air", "salt"], "crucible": ["fire", "air", "sulfur"], "alembic": ["air", "ether", "mercury"] }
   },
   {
     "id": "fiore-abisso",
@@ -51,7 +56,8 @@
     "type": "vegetale",
     "rarity": "leggendaria",
     "description": "Un fiore nero dal cuore vuoto, nato ai margini dell'Abisso. Guardarlo troppo a lungo fa dimenticare il proprio nome.",
-    "image": "images/risorse/fiore-abisso.png"
+    "image": "images/risorse/fiore-abisso.png",
+    "principles": { "mortar": ["ether", "earth", "mercury"], "crucible": ["ether", "sulfur", "ether"], "alembic": ["mercury", "ether", "water"] }
   },
   {
     "id": "scaglia-drake",
@@ -60,7 +66,8 @@
     "type": "animale",
     "rarity": "rara",
     "description": "Scaglia opaca di un drago minore morto di vecchiaia. Ancora calda, come se la creatura non avesse accettato la propria fine.",
-    "image": "images/risorse/scaglia-drake.png"
+    "image": "images/risorse/scaglia-drake.png",
+    "principles": { "mortar": ["salt", "earth", "fire"], "crucible": ["fire", "sulfur", "fire"], "alembic": ["mercury", "fire", "air"] }
   },
   {
     "id": "occhio-corvo",
@@ -69,7 +76,8 @@
     "type": "animale",
     "rarity": "non comune",
     "description": "I corvi che nidificano nei cimiteri vedono ciò che i vivi non vedono. I loro occhi, essiccati, conservano un barlume di quella vista.",
-    "image": "images/risorse/occhio-corvo.png"
+    "image": "images/risorse/occhio-corvo.png",
+    "principles": { "mortar": ["salt", "earth"], "crucible": ["sulfur", "ether"], "alembic": [] }
   },
   {
     "id": "sangue-ratto",
@@ -78,7 +86,8 @@
     "type": "animale",
     "rarity": "comune",
     "description": "Raccolto nelle fogne del Borgo Infetto. Ribolle piano anche nella fiala chiusa, e chi lo maneggia senza guanti se ne pente.",
-    "image": "images/risorse/sangue-ratto.png"
+    "image": "images/risorse/sangue-ratto.png",
+    "principles": { "mortar": [], "crucible": ["sulfur"], "alembic": ["mercury"] }
   },
   {
     "id": "ala-falena",
@@ -87,7 +96,8 @@
     "type": "animale",
     "rarity": "comune",
     "description": "Le falene cinerine danzano attorno ai falò spenti. Le loro ali lasciano sulle dita una polvere grigia che sa di sogno.",
-    "image": "images/risorse/ala-falena.png"
+    "image": "images/risorse/ala-falena.png",
+    "principles": { "mortar": ["air"], "crucible": ["ether"], "alembic": [] }
   },
   {
     "id": "zanna-lupo",
@@ -96,7 +106,8 @@
     "type": "animale",
     "rarity": "rara",
     "description": "Strappata a un lupo che non proiettava ombra. È fredda come la brina e, di notte, a volte si sente ancora ringhiare.",
-    "image": "images/risorse/zanna-lupo.png"
+    "image": "images/risorse/zanna-lupo.png",
+    "principles": { "mortar": ["salt", "earth", "water"], "crucible": ["sulfur", "ether", "earth"], "alembic": ["water", "mercury", "ether"] }
   },
   {
     "id": "cuore-vermis",
@@ -105,6 +116,7 @@
     "type": "animale",
     "rarity": "leggendaria",
     "description": "Il cuore della grande larva che divora i morti nelle cripte. Batte ancora, lento, una volta ogni cento respiri.",
-    "image": "images/risorse/cuore-vermis.png"
+    "image": "images/risorse/cuore-vermis.png",
+    "principles": { "mortar": ["earth", "salt", "salt"], "crucible": ["sulfur", "fire", "mercury"], "alembic": ["mercury", "water", "ether"] }
   }
 ]

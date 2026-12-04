@@ -1,0 +1,29 @@
+[
+  {
+    "id": "mortar",
+    "nfc": ["TOOL-01"],
+    "name": "Mortaio e pestello",
+    "verb": "triturare",
+    "working": "Triturando",
+    "color": "#c9b79c",
+    "image": "images/strumenti/mortaio.png"
+  },
+  {
+    "id": "crucible",
+    "nfc": ["TOOL-02"],
+    "name": "Crogiolo",
+    "verb": "calcinare",
+    "working": "Calcinando",
+    "color": "#ff7a3d",
+    "image": "images/strumenti/crogiolo.png"
+  },
+  {
+    "id": "alembic",
+    "nfc": ["TOOL-03"],
+    "name": "Alambicco",
+    "verb": "distillare",
+    "working": "Distillando",
+    "color": "#7fd6ff",
+    "image": "images/strumenti/alambicco.png"
+  }
+]

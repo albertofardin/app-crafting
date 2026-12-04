@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import Flask from "../components/Flask";
+import { Glyph } from "../components/PrincipleBadge";
 import StatBadge from "../components/StatBadge";
-import type { Resource } from "../lib/data";
+import type { Principle, Resource, Tool } from "../lib/data";
 import { speedLabel } from "../lib/data";
 
 interface Props {
   talent: string;
   player: string;
-  resources: Resource[];
+  components: { tool: Tool; resource: Resource; principles: Principle[] }[];
   start: number;
   duration: number; // secondi
   precision: number;
@@ -17,14 +18,23 @@ interface Props {
   onDone: () => void;
 }
 
-const Ingredient = ({ r }: { r: Resource }) => (
-  <div className="flex w-56 flex-col items-center gap-2">
-    <img src={r.image} alt="" className="h-32 w-32 animate-float" />
-    <span className="text-lg font-semibold text-fg/80">{r.name}</span>
+// risorsa lavorata: immagine, strumento usato e principi estratti
+const Ingredient = ({ c }: { c: Props["components"][number] }) => (
+  <div className="flex w-60 flex-col items-center gap-2">
+    <div className="relative">
+      <img src={c.resource.image} alt="" className="h-28 w-28 animate-float" />
+      <img src={c.tool.image} alt="" className="absolute -bottom-1 -right-6 h-12 w-12" />
+    </div>
+    <span className="text-lg font-semibold text-fg/80">{c.resource.name}</span>
+    <span className="flex gap-1.5">
+      {c.principles.map((p, i) => (
+        <Glyph key={i} p={p} className="h-6 w-6" />
+      ))}
+    </span>
   </div>
 );
 
-const Brewing = ({ talent, player, resources, start, duration, precision, chance, speed, factor, onDone }: Props) => {
+const Brewing = ({ talent, player, components, start, duration, precision, chance, speed, factor, onDone }: Props) => {
   const [now, setNow] = useState(Date.now());
   const done = useRef(false);
   const elapsed = Math.min(Math.max((now - start) / 1000, 0), duration);
@@ -52,14 +62,14 @@ const Brewing = ({ talent, player, resources, start, duration, precision, chance
       </div>
 
       <div className="flex items-center gap-6">
-        {resources[0] && <Ingredient r={resources[0]} />}
+        {components[0] && <Ingredient c={components[0]} />}
         <span className="text-4xl text-primary/60">→</span>
         <div className="relative">
           <span className="absolute inset-8 rounded-full bg-primary/30 blur-3xl" />
           <Flask progress={p} className="relative h-[34vh] drop-shadow-[0_0_30px_rgb(0_0_0/0.5)]" />
         </div>
         <span className="text-4xl text-primary/60">←</span>
-        {resources[1] && <Ingredient r={resources[1]} />}
+        {components[1] && <Ingredient c={components[1]} />}
       </div>
       {/* barra di caricamento con riflesso che scorre */}
       <div className="w-full max-w-4xl">

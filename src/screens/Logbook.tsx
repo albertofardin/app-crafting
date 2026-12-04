@@ -12,6 +12,7 @@ const OUTCOMES: Record<LogOutcome, { label: string; entry: string; cls: string }
   stinky: { label: "Maleodoranti", entry: "Maleodorante", cls: "text-toxic border-toxic/60" },
   failure: { label: "Fallite", entry: "Fallita", cls: "text-fail border-fail/60" },
   cancelled: { label: "Annullate", entry: "Annullata", cls: "text-muted border-border" },
+  wasted: { label: "Sprecate", entry: "Risorsa sprecata", cls: "text-fail/80 border-fail/40" },
 };
 
 const dateTime = (iso: string) =>
@@ -31,6 +32,7 @@ const Logbook = ({ data, onClose }: { data: Data; onClose: () => void }) => {
   const [player, setPlayer] = useState("");
   const [confirm, setConfirm] = useState(false);
 
+  const tools = Object.fromEntries(data.tools.map(t => [t.id, t.name]));
   const players = useMemo(
     () => [...new Map(entries.map(v => [v.player.id, v.player.name])).entries()],
     [entries]
@@ -121,7 +123,15 @@ const Logbook = ({ data, onClose }: { data: Data; onClose: () => void }) => {
                   <td className="whitespace-nowrap tabular-nums text-muted">{dateTime(v.date)}</td>
                   <td>{v.player.name}</td>
                   <td>{data.talents[v.talent]?.name ?? v.talent}</td>
-                  <td>{v.resources.map(r => r.name).join(" + ")}</td>
+                  <td>
+                    {v.resources.map((r, j) => (
+                      <span key={j}>
+                        {j > 0 && " + "}
+                        {r.tool && <span className="text-muted">{tools[r.tool] ?? r.tool}: </span>}
+                        {r.name}
+                      </span>
+                    ))}
+                  </td>
                   <td className="whitespace-nowrap text-base text-muted" title="Precisione / Velocità">
                     P{v.precision}
                     {v.speed != null && ` · V${v.speed}`}

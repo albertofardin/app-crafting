@@ -10,6 +10,24 @@ export interface Resource {
   rarity: Rarity;
   description: string;
   image: string;
+  // principi estratti da ogni strumento, in ordine; lista vuota = lo strumento non ne ricava nulla
+  principles: Record<string, string[]>;
+}
+
+export interface Tool {
+  id: string;
+  nfc: string[];
+  name: string;
+  verb: string; // "triturare"
+  working: string; // "Triturando", mostrato durante la lavorazione
+  color: string;
+  image: string;
+}
+
+export interface Principle {
+  id: string;
+  name: string;
+  color: string;
 }
 
 export interface Player {
@@ -27,25 +45,37 @@ export interface Outcome {
   image: string;
 }
 
+// ricetta su una coppia di principi (l'ordine non conta)
 export interface Recipe {
+  principles: [string, string];
+  name: string;
+  description: string;
+  image?: string; // se assente usa l'immagine del talento
+}
+
+// ricetta speciale su una coppia di risorse (qualunque strumento): ha la precedenza
+export interface Special {
   resources: [string, string];
   name: string;
   description: string;
-  image?: string; // se assente usa l'immagine dell'arte
+  image?: string;
 }
 
 export interface Talent {
   name: string;
   description: string;
   image: string;
-  color?: string; // colore d'accento dell'app quando si pratica quest'arte (es. "#ff4d6d")
+  color?: string; // colore d'accento dell'app quando si pratica questo talento (es. "#ff4d6d")
   minutes: number; // tempo di preparazione a velocità 1
   recipes: Recipe[];
+  specials?: Special[];
 }
 
 export interface Config {
   successChance: Record<string, number>; // % di riuscita per livello di precisione
   speedFactor: Record<string, number>; // moltiplicatore del tempo per livello di velocità
+  principlesPerRarity: Record<Rarity, number>;
+  stinkyTarget: number; // % di coppie maleodoranti a cui tendere (controllata da check-data)
   idleSeconds: number;
   stinky: Outcome;
   failure: Outcome;
@@ -56,10 +86,26 @@ export interface Data {
   config: Config;
   players: Player[];
   resources: Resource[];
+  tools: Tool[];
+  principles: Principle[];
   talents: Record<string, Talent>;
 }
 
 export type OutcomeType = "success" | "stinky" | "failure";
+
+// un componente lavorato: strumento + risorsa → principi
+export interface Component {
+  tool: string;
+  resource: string;
+  principles: string[];
+}
+
+// una riga del risultato: "Pozione di Brace Vitale ×2"
+export interface ResultItem {
+  type: OutcomeType;
+  outcome: Outcome;
+  qty: number;
+}
 
 // I lettori scrivono l'UID in formati diversi (04:A2:…, 04a2…): confrontiamo
 // solo lettere e cifre, in maiuscolo.
@@ -72,22 +118,26 @@ const load = async (file: string) => {
 };
 
 export async function loadData(): Promise<Data> {
-  const [config, players, resources, talents] = await Promise.all(
-    ["config", "players", "resources", "talents"].map(load)
+  const [config, players, resources, tools, principles, talents] = await Promise.all(
+    ["config", "players", "resources", "tools", "principles", "talents"].map(load)
   );
-  return { config, players, resources, talents };
+  return { config, players, resources, tools, principles, talents };
 }
 
 export const findPlayer = (d: Data, tag: string) => d.players.find(p => normalizeTag(p.nfc) === tag);
 
-export const findResource = (d: Data, tag: string) =>
-  d.resources.find(r => r.nfc.some(n => normalizeTag(n) === tag));
+const byTag = <T extends { nfc: string[] }>(list: T[], tag: string) =>
+  list.find(x => x.nfc.some(n => normalizeTag(n) === tag));
+export const findResource = (d: Data, tag: string) => byTag(d.resources, tag);
+export const findTool = (d: Data, tag: string) => byTag(d.tools, tag);
+
+export const extract = (r: Resource, tool: string) => r.principles[tool] ?? [];
 
 // Livello sconosciuto → valore del livello 1.
 export const successChance = (d: Data, p: Player) => d.config.successChance[p.precision] ?? d.config.successChance[1];
 export const speedFactor = (d: Data, p: Player) => d.config.speedFactor[p.speed] ?? d.config.speedFactor[1] ?? 1;
 
-// Durata dell'arte (minuti) ridotta dalla velocità del giocatore, in secondi.
+// Durata del talento (minuti) ridotta dalla velocità del giocatore, in secondi.
 export const brewingSeconds = (d: Data, p: Player, talent: string) =>
   Math.round(d.talents[talent].minutes * 60 * speedFactor(d, p));
 
@@ -100,24 +150,56 @@ export const formatMinutes = (seconds: number) =>
     ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} min`
     : `${seconds / 60} min`;
 
-// L'ordine delle risorse non conta.
-export const findRecipe = (talent: Talent, a: string, b: string) =>
-  talent.recipes.find(({ resources: [x, y] }) => (x === a && y === b) || (x === b && y === a));
+const samePair = ([x, y]: string[], a: string, b: string) => (x === a && y === b) || (x === b && y === a);
+
+export const findRecipe = (t: Talent, a: string, b: string) => t.recipes.find(r => samePair(r.principles, a, b));
+export const findSpecial = (t: Talent, a: string, b: string) => t.specials?.find(s => samePair(s.resources, a, b));
+
+// I principi si accoppiano in ordine: 1° con 1°, 2° con 2°… quelli senza compagno vanno persi.
+export const pairPrinciples = (a: string[], b: string[]) =>
+  a.slice(0, b.length).map((x, i) => [x, b[i]] as [string, string]);
 
 export function resolve(
   d: Data,
   p: Player,
   talentId: string,
-  a: string,
-  b: string,
+  a: Component,
+  b: Component,
   rnd = Math.random()
-): { type: OutcomeType; outcome: Outcome } {
-  if (rnd * 100 >= successChance(d, p)) return { type: "failure", outcome: d.config.failure };
+): { type: OutcomeType; items: ResultItem[] } {
   const talent = d.talents[talentId];
-  const r = findRecipe(talent, a, b);
-  if (!r) return { type: "stinky", outcome: d.config.stinky };
-  return {
-    type: "success",
-    outcome: { name: r.name, description: r.description, image: r.image ?? talent.image },
-  };
+  const outcome = (r: Recipe | Special): Outcome => ({
+    name: r.name,
+    description: r.description,
+    image: r.image ?? talent.image,
+  });
+
+  // La precisione si tira solo se la miscela darebbe almeno una ricetta: così un fallimento
+  // dice sempre "combinazione giusta, mano sbagliata" e si può ritentare, mentre una miscela
+  // tutta maleodorante resta tale qualunque sia la precisione.
+  const failed = rnd * 100 >= successChance(d, p);
+  const failure = { type: "failure" as const, items: [{ type: "failure" as const, outcome: d.config.failure, qty: 1 }] };
+
+  const special = findSpecial(talent, a.resource, b.resource);
+  if (special)
+    return failed ? failure : { type: "success", items: [{ type: "success", outcome: outcome(special), qty: 1 }] };
+
+  // ogni coppia è una ricetta o un maleodorante; le uguali si sommano (×2, ×3)
+  const items: ResultItem[] = [];
+  for (const [x, y] of pairPrinciples(a.principles, b.principles)) {
+    const r = findRecipe(talent, x, y);
+    const o = r ? outcome(r) : d.config.stinky;
+    const same = items.find(i => i.outcome.name === o.name);
+    if (same) same.qty++;
+    else items.push({ type: r ? "success" : "stinky", outcome: o, qty: 1 });
+  }
+  if (!items.length) items.push({ type: "stinky", outcome: d.config.stinky, qty: 1 });
+  // prima le ricette riuscite, poi i maleodoranti
+  items.sort((i, j) => Number(i.type === "stinky") - Number(j.type === "stinky") || j.qty - i.qty);
+  if (failed && items[0].type === "success") return failure;
+  return { type: items[0].type, items };
 }
+
+// "Pozione di Brace Vitale ×2 + Composto maleodorante" (registro)
+export const summary = (items: ResultItem[]) =>
+  items.map(i => (i.qty > 1 ? `${i.outcome.name} ×${i.qty}` : i.outcome.name)).join(" + ");
