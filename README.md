@@ -8,6 +8,7 @@ bun dev            # sviluppo (http://localhost:5173)
 bun run build      # build statica in dist/
 bun run preview    # serve dist/ (offline attivo solo in build)
 bun run check-data # controlla i JSON dopo averli modificati
+bun run manuale    # rigenera il manuale PDF per i master (manuale/manuale-master.pdf)
 ```
 
 ## Dati (modificabili a mano, anche dentro `dist/data/` dopo la build)
@@ -41,6 +42,10 @@ Immagini in `public/images/`: PNG quadrati con sfondo trasparente, consigliati 5
 6. La **precisione** si tira a fine brewing, solo se la miscela darebbe almeno una ricetta: se fallisce le risorse sono perse e non si ottiene nulla, ma la combinazione era giusta e si può ritentare con nuove copie delle stesse risorse. Una miscela tutta maleodorante resta tale qualunque sia la precisione: quelle coppie non daranno mai altro, bisogna cambiare risorse o strumenti.
 
 `check-data` controlla che ogni risorsa abbia il numero giusto di principi per la sua rarità, calcola su tutte le combinazioni possibili la percentuale di coppie maleodoranti di ogni talento (deve restare entro ±5 punti da `stinkyTarget`) e segnala le ricette che nessuna combinazione può produrre.
+
+## Manuale per i master
+
+`bun run manuale` fa la build, apre l'app in Chrome headless (servita da `vite preview`), ne fotografa le schermate simulando le scansioni NFC e genera `manuale/manuale-master.pdf` (A4 orizzontale). Il manuale contiene regole, schermate, parametri e personaggi, strumenti, principi, la matrice risorse × strumenti, le schede delle risorse e, per ogni talento, la matrice dei principi e le ricette con esempi di combinazioni. **Contiene tutte le ricette: è solo per i master.** Va rilanciato dopo ogni modifica ai JSON. Lo script è `scripts/manuale.ts` e non ha dipendenze: serve solo Google Chrome (su macOS lo trova da solo, altrimenti `CHROME=/percorso/del/browser bun run manuale`). La cartella `manuale/` è esclusa da git.
 
 ### Scontornare immagini con sfondo scuro
 

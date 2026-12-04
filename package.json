@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "type-check": "tsc --noEmit",
-    "check-data": "bun test"
+    "check-data": "bun test",
+    "manuale": "bun run build && bun scripts/manuale.ts"
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.3.0",

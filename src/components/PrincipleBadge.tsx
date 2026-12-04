@@ -3,7 +3,7 @@ import { cn } from "../lib/cn";
 
 // Simboli alchemici disegnati in SVG (i caratteri Unicode alchemici mancano su
 // molti tablet). Un principio nuovo senza simbolo usa un cerchio semplice.
-const GLYPH: Record<string, string> = {
+export const GLYPH: Record<string, string> = {
   fire: "M20 5 L35 33 H5 Z",
   water: "M5 7 H35 L20 35 Z",
   earth: "M5 7 H35 L20 35 Z M9 16 H31",
