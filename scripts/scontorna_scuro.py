@@ -7,7 +7,7 @@
 3. Il corpo dell'oggetto (alpha alta, buchi riempiti) diventa pieno.
 4. Ritaglio quadrato attorno al soggetto, 512x512 RGBA.
 
-uso: python scontorna.py in.jpg out.png soglia buchi [x0,y0,x1,y1 da cancellare ...]
+uso: python scontorna_scuro.py in.jpg out.png soglia buchi [x0,y0,x1,y1 da cancellare ...]
 """
 import sys
 

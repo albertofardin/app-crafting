@@ -42,6 +42,10 @@ export default {
           "20%,60%": { transform: "translateX(-10px)" },
           "40%,80%": { transform: "translateX(10px)" },
         },
+        breathe: {
+          "0%,100%": { transform: "scale(.9)", opacity: ".55" },
+          "50%": { transform: "scale(1.08)", opacity: "1" },
+        },
         ripple: {
           "0%": { transform: "scale(.6)", opacity: ".8" },
           "100%": { transform: "scale(1.6)", opacity: "0" },
@@ -54,6 +58,7 @@ export default {
         bubble: "bubble 3s ease-in infinite",
         shimmer: "shimmer 1s linear infinite",
         shake: "shake .6s ease-in-out 1",
+        breathe: "breathe 5s ease-in-out infinite",
         ripple: "ripple 2.4s ease-out infinite",
         "spin-slow": "spin 18s linear infinite",
       },

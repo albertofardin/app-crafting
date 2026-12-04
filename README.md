@@ -27,15 +27,15 @@ Tempo di preparazione = `minutes` dell'arte × `speedFactor` del giocatore. Con 
 | 2 (−25% tempo) | 3:45 | 7:30 | 11:15 |
 | 3 (−50% tempo) | 2:30 | 5 min | 7:30 |
 
-Immagini in `public/images/`: PNG quadrati con sfondo trasparente, consigliati 512×512. Per sostituirne una basta sovrascrivere il file con lo stesso nome; con un nome diverso va aggiornato il percorso nel JSON. `images/app/` contiene l'icona dell'app installata (192 e 512 px, sfondo pieno). Una nuova arte (es. fabbro) = nuova chiave in `talents.json` + abilitarla nei giocatori.
+Immagini in `public/images/`: PNG quadrati con sfondo trasparente, consigliati 512×512. Per sostituirne una basta sovrascrivere il file con lo stesso nome; con un nome diverso va aggiornato il percorso nel JSON. `images/app/` contiene il logo (`logo.png`, l'emblema della schermata di attesa) e le icone dell'app installata generate dal logo (`icona-192.png` e `icona-512.png`, sfondo pieno). Una nuova arte (es. fabbro) = nuova chiave in `talents.json` + abilitarla nei giocatori.
 
 ### Scontornare immagini con sfondo scuro
 
-`scripts/scontorna.py` toglie uno sfondo scuro e sfumato da un'illustrazione (JPEG o PNG) e la salva come PNG 512×512 trasparente: bagliori, fumo e fulmini restano semitrasparenti. Gli originali dei risultati sono in `sorgenti/risultati/` (fuori da `public/`, quindi non pubblicati).
+`scripts/scontorna_scuro.py` toglie uno sfondo scuro e sfumato da un'illustrazione (JPEG o PNG) e la salva come PNG 512×512 trasparente: bagliori, fumo e fulmini restano semitrasparenti. Gli originali dei risultati sono in `sorgenti/risultati/` (fuori da `public/`, quindi non pubblicati).
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install numpy scipy pillow
-.venv/bin/python scripts/scontorna.py sorgenti/risultati/elisir.jpeg public/images/risultati/elisir.png 0.18 0.0005
+.venv/bin/python scripts/scontorna_scuro.py sorgenti/risultati/elisir_2.jpeg public/images/risultati/elisir.png 0.12 0.0005
 ```
 
 I due numeri: soglia di differenza dallo sfondo oltre la quale un pixel è "oggetto pieno" (più bassa = prende anche parti scure, `1` = solo le parti chiare) e dimensione dei buchi da riempire comunque. Valori usati (buchi `0.0005` per tutti):
@@ -46,12 +46,19 @@ I due numeri: soglia di differenza dallo sfondo oltre la quale un pixel è "ogge
 | elisir | `elisir_2.jpeg` | `0.12` |
 | unguento | `unguento.jpeg` | `0.18` |
 | maleodorante | `maleodorante.jpeg` | `0.10` |
-| fallimento | `fallimento.jpeg` | `1` |
 
-Le icone dell'app (`public/images/app/icona-192.png` e `icona-512.png`) si rigenerano da un PNG trasparente:
+Per gli sfondi **chiari** (bianco, anche con macchie d'acquerello pallide) c'è `scripts/scontorna_chiaro.py`: l'oggetto principale diventa pieno, il fumo resta semitrasparente. Il secondo numero è la riga (in pixel dell'originale) sopra cui nulla è pieno, di solito l'imboccatura della bottiglia:
 
 ```bash
-.venv/bin/python scripts/icona.py public/images/risultati/pozione.png
+.venv/bin/python scripts/scontorna_chiaro.py sorgenti/risultati/fallimento_2.jpeg public/images/risultati/fallimento.png 0.3 279
+```
+
+Il logo dell'app (`public/images/app/logo.png`, usato nella schermata di attesa e nelle icone) viene da `sorgenti/risultati/Enchanted2.png` con `scontorna_scuro.py` soglia `0.25`.
+
+Le icone dell'app (`public/images/app/icona-192.png` e `icona-512.png`) si rigenerano dal logo:
+
+```bash
+.venv/bin/python scripts/icona.py public/images/app/logo.png
 ```
 
 ## Stile

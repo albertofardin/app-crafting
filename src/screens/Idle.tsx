@@ -1,26 +1,15 @@
-// Schermata di attesa: onde che si allargano attorno all'ampolla, come un
-// segnale NFC, finché un giocatore non avvicina il cartellino.
+// Schermata di attesa: l'emblema fluttua davanti a un bagliore viola e oro
+// che "respira", finché un giocatore non avvicina il cartellino.
 const Idle = ({ onLogbook }: { onLogbook: () => void }) => (
-  <div className="flex h-full flex-col items-center justify-center gap-12 text-center">
+  <div className="flex h-full flex-col items-center justify-center gap-6 text-center">
     <div className="flex flex-col items-center gap-3">
       <p className="label">Laboratorio</p>
       <h1 className="title text-7xl">Alchemico</h1>
     </div>
 
-    <div className="relative flex h-72 w-72 items-center justify-center">
-      {[0, 0.8, 1.6].map((d) => (
-        <span
-          key={d}
-          className="absolute inset-0 rounded-full border-2 border-primary/60 animate-ripple"
-          style={{ animationDelay: `${d}s` }}
-        />
-      ))}
-      <span className="absolute inset-10 rounded-full bg-primary/10 blur-2xl" />
-      <img
-        src="images/risultati/pozione.png"
-        alt=""
-        className="relative h-56 w-56 animate-float"
-      />
+    <div className="relative flex h-[50vh] w-[50vh] items-center justify-center">
+      <span className="absolute inset-[12%] rounded-full bg-[radial-gradient(circle,rgb(168_85_247/0.35),rgb(230_184_92/0.12)_55%,transparent_72%)] blur-2xl animate-breathe" />
+      <img src="images/app/logo.png" alt="" className="relative h-full w-full animate-float" />
     </div>
 
     <div className="flex flex-col items-center gap-3">
