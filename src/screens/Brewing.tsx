@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import Flask from "../components/Flask";
+import Mixing from "../components/Mixing";
 import { Glyph } from "../components/PrincipleBadge";
 import StatBadge from "../components/StatBadge";
 import type { Principle, Resource, Tool } from "../lib/data";
@@ -62,14 +62,21 @@ const Brewing = ({ talent, player, components, pairs, start, duration, precision
         <h1 className="title text-5xl">In preparazione della ricetta</h1>
       </div>
 
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-2">
         {components[0] && <Ingredient c={components[0]} />}
-        <span className="text-4xl text-primary/60">→</span>
-        <div className="relative">
-          <span className="absolute inset-8 rounded-full bg-primary/30 blur-3xl" />
-          <Flask progress={p} className="relative h-[34vh] drop-shadow-[0_0_30px_rgb(0_0_0/0.5)]" />
+        {/* al centro le particelle dei principi si scambiano e si mescolano */}
+        <div className="relative h-[34vh] w-[40vw]">
+          {/* bagliore che cresce con la preparazione (e respira) */}
+          <span className="absolute inset-[22%] transition-opacity duration-1000" style={{ opacity: 0.2 + p * 0.5 }}>
+            <span className="block h-full w-full rounded-full bg-primary blur-3xl animate-breathe" />
+          </span>
+          <Mixing
+            left={components[0]?.principles.map(x => x.color) ?? []}
+            right={components[1]?.principles.map(x => x.color) ?? []}
+            progress={p}
+            className="absolute inset-0 h-full w-full"
+          />
         </div>
-        <span className="text-4xl text-primary/60">←</span>
         {components[1] && <Ingredient c={components[1]} />}
       </div>
       {/* coppie scelte nel miscelatore */}
