@@ -25,7 +25,7 @@ const Embers = ({ n = 22 }: { n?: number }) => {
             height: b.size,
             animationDuration: `${b.dur}s`,
             animationDelay: `${b.delay}s`,
-            boxShadow: `0 0 ${b.size * 3}px var(--primary)`,
+            boxShadow: `0 0 ${b.size * 3}px rgb(var(--primary))`,
           }}
         />
       ))}

@@ -36,6 +36,7 @@ import Idle from "./screens/Idle";
 import Logbook from "./screens/Logbook";
 import Result from "./screens/Result";
 import Welcome from "./screens/Welcome";
+import { channels } from "./lib/color";
 
 // componente pronto per il miscelatore: strumento + risorsa → principi
 type Worked = { tool: string; tag: string; r: Resource; principles: string[] };
@@ -359,7 +360,7 @@ export default function App() {
   const talent =
     "talent" in state && state.talent ? data.talents[state.talent] : undefined;
   const accent = {
-    "--primary": talent?.color ?? "var(--gold)",
+    "--primary": channels(talent?.color ?? "var(--gold)"),
   } as CSSProperties;
   const principle = (id: string): Principle =>
     data.principles.find((p) => p.id === id) ?? {

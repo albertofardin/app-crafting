@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import Button from "../components/Button";
 import type { Accident as AccidentData } from "../lib/data";
+import { channels } from "../lib/color";
 
 // Incidente di laboratorio: compare a fine preparazione, prima dei risultati.
 // Il giocatore legge la chiamata, poi apre i risultati e ne prende nota.
@@ -8,7 +9,7 @@ import type { Accident as AccidentData } from "../lib/data";
 const Accident = ({ accident, onContinue }: { accident: AccidentData; onContinue: () => void }) => (
   <div
     className="flex h-full items-center justify-center gap-14 px-16 py-8"
-    style={{ "--primary": "#ff8a3d" } as CSSProperties}
+    style={{ "--primary": channels("#ff8a3d") } as CSSProperties}
   >
     {/* segnale di pericolo che pulsa */}
     <div className="relative flex h-[40vh] w-[40vh] shrink-0 items-center justify-center animate-shake">

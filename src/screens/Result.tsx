@@ -15,12 +15,12 @@ const STYLE: Record<OutcomeType, { label: string; color?: string }> = {
 const HINT = {
   failure: {
     icon: "↻",
-    color: "var(--fail)",
+    color: "rgb(var(--fail))",
     text: "Puoi ritentare: con nuove copie delle stesse risorse, lavorate con gli stessi strumenti, la ricetta può riuscire.",
   },
   stinky: {
     icon: "⊘",
-    color: "var(--toxic)",
+    color: "rgb(var(--toxic))",
     text: "Le coppie di principi senza ricetta daranno sempre un composto maleodorante: per ottenere altro cambia risorse o strumenti.",
   },
 };
@@ -58,7 +58,7 @@ const Result = ({ type, items, accident, onAccidentRead, onDone }: Props) => {
           // raggi di luce che ruotano dietro al risultato
           <span
             className="absolute -inset-16 rounded-full opacity-60 animate-spin-slow [mask-image:radial-gradient(circle,#000_30%,transparent_70%)]"
-            style={{ background: "repeating-conic-gradient(from 0deg, var(--primary) 0deg 6deg, transparent 6deg 24deg)" }}
+            style={{ background: "repeating-conic-gradient(from 0deg, rgb(var(--primary)) 0deg 6deg, transparent 6deg 24deg)" }}
           />
         )}
         <span className="absolute inset-8 rounded-full bg-primary/30 blur-3xl" />

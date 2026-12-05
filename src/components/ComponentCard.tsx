@@ -63,7 +63,7 @@ const ComponentCard = ({ label, active, tool, resource, working, workMs, princip
         (rar && !working
           ? { borderColor: `${rar}90`, boxShadow: `0 0 60px -10px ${rar}70, inset 0 1px 0 rgb(255 255 255 / .08)` }
           : active
-            ? { boxShadow: "0 0 50px -12px var(--primary), inset 0 1px 0 rgb(255 255 255 / .08)" }
+            ? { boxShadow: "0 0 50px -12px rgb(var(--primary)), inset 0 1px 0 rgb(255 255 255 / .08)" }
             : undefined) as CSSProperties
       }
     >

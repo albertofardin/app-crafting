@@ -1,10 +1,9 @@
 import type { Config } from "tailwindcss";
 import animate from "tailwindcss-animate";
 
-// stesso schema di arcanadomine: colori come variabili CSS con supporto alpha
-// (i valori sono in src/index.css)
-const withAlpha = (v: string) =>
-  `color-mix(in srgb, var(${v}) calc(<alpha-value> * 100%), transparent)`;
+// colori come variabili CSS con i soli canali RGB (valori in src/index.css):
+// rgb(r g b / a) funziona anche sui Safari vecchi, color-mix() no
+const withAlpha = (v: string) => `rgb(var(${v}) / <alpha-value>)`;
 
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],

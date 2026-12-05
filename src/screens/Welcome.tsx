@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import StatBadge from "../components/StatBadge";
 import type { Data, Player } from "../lib/data";
 import { brewingSeconds, formatMinutes, speedFactor, speedLabel, successChance } from "../lib/data";
+import { channels } from "../lib/color";
 
 const Welcome = ({ data, player, onChoose }: { data: Data; player: Player; onChoose: (talent: string) => void }) => {
   // tutte le arti del regolamento: quelle non ancora apprese restano visibili
@@ -36,7 +37,7 @@ const Welcome = ({ data, player, onChoose }: { data: Data; player: Player; onCho
               key={a}
               disabled={!ok}
               onClick={() => onChoose(a)}
-              style={{ "--primary": ok ? (talent.color ?? "var(--gold)") : "var(--muted)", animationDelay: `${i * 120}ms` } as CSSProperties}
+              style={{ "--primary": ok ? channels(talent.color ?? "var(--gold)") : "var(--muted)", animationDelay: `${i * 120}ms` } as CSSProperties}
               className={`panel group relative flex w-[24vw] flex-col items-center gap-3 px-6 pb-8 pt-28 transition duration-500 animate-in fade-in slide-in-from-bottom-8 fill-mode-backwards ${
                 ok ? "active:scale-95" : "!border-white/10 !bg-white/[0.03]"
               }`}
