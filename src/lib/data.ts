@@ -28,6 +28,7 @@ export interface Principle {
   id: string;
   name: string;
   color: string;
+  type: string; // tipo di risorsa da cui si ricava ("vegetale", "animale"); le leggendarie fanno eccezione
 }
 
 export interface Player {

@@ -207,8 +207,17 @@ const glyph = (id: string, cls = "gl") => {
   const p = principle(id);
   return `<span class="${cls}" title="${esc(p.name)}" style="--c:${p.color}"><svg viewBox="0 0 40 40"><path d="${GLYPH[id] ?? "M20 7 A13 13 0 1 1 19.99 7 Z"}" fill="none" stroke="${p.color}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg></span>`;
 };
-const pchip = (id: string, n?: number) =>
-  `<span class="pc">${n != null ? `<small>${n}</small>` : ""}${glyph(id)}${esc(principle(id).name)}</span>`;
+const pchip = (id: string, n?: number, cls = "") =>
+  `<span class="pc ${cls}">${n != null ? `<small>${n}</small>` : ""}${glyph(id)}${esc(principle(id).name)}</span>`;
+// ogni principio si ricava da un solo tipo di risorsa; le leggendarie possono sconfinare (✦)
+const plural = (type: string) => type.replace(/e$/, "i");
+const types = [...new Set(d.resources.map((r) => r.type))];
+const crosses = (r: { type: string }, id: string) => {
+  const t = principle(id).type;
+  return !!t && t !== r.type;
+};
+const rchip = (r: { type: string }, id: string) =>
+  crosses(r, id) ? pchip(id, undefined, "x") : pchip(id);
 const RARITY: Record<string, string> = {
   comune: "#8a8172",
   "non comune": "#2f9e5f",
@@ -277,7 +286,7 @@ function html(shots: { file: string; title: string; text: string }[]) {
         <ol>
           <li>Avvicina il proprio <b>cartellino personaggio</b> (ricettario) al lettore.</li>
           <li>Sceglie un <b>talento</b> tra quelli appresi; gli altri compaiono bloccati, per spingere a far crescere il personaggio.</li>
-          <li>Per ognuno dei <b>due componenti</b>: scansiona uno <b>strumento</b>, poi una <b>risorsa</b>. Dopo ${WORK_MS / 1000} secondi di lavorazione compaiono i <b>principi</b> estratti (comune ${c.principlesPerRarity.comune}, non comune ${c.principlesPerRarity["non comune"]}, rara ${c.principlesPerRarity.rara}, leggendaria ${c.principlesPerRarity.leggendaria}). Un altro strumento scansionato prima della risorsa sostituisce il precedente.</li>
+          <li>Per ognuno dei <b>due componenti</b>: scansiona uno <b>strumento</b>, poi una <b>risorsa</b>. Dopo ${WORK_MS / 1000} secondi di lavorazione compaiono i <b>principi</b> estratti (comune ${c.principlesPerRarity.comune}, non comune ${c.principlesPerRarity["non comune"]}, rara ${c.principlesPerRarity.rara}, leggendaria ${c.principlesPerRarity.leggendaria}): ${types.map((t) => `le ${esc(plural(t))} danno ${d.principles.filter((p) => p.type === t).map((p) => esc(p.name)).join(", ")}`).join("; ")} (eccezione: le leggendarie). Un altro strumento scansionato prima della risorsa sostituisce il precedente.</li>
           <li>Se lo strumento <b>non ricava nulla</b> la risorsa è persa (nel registro: “sprecata”) e il riquadro si riapre per riprovare.</li>
           <li><b>Abbina i principi</b>: il giocatore unisce a mano un principio del primo componente con uno del secondo (tocca uno da una parte e uno dall'altra). Ogni principio si usa una volta; si può lasciarne qualcuno spaiato, ma l'app avverte che andrà <b>perduto</b>. Serve almeno una coppia. <b>Nessun suggerimento</b>: l'app non dice quali coppie sono ricette. Fino a qui si può tornare indietro senza perdere le risorse lavorate.</li>
           <li><b>Avvia il miscelatore</b>: parte il tempo di preparazione. L'esito si scopre solo alla fine.</li>
@@ -295,7 +304,7 @@ function html(shots: { file: string; title: string; text: string }[]) {
         </ul>
         <h3>Per i master</h3>
         <ul>
-          <li>Il tablet torna da solo all'attesa dopo ${c.idleSeconds} secondi di inattività Non durante la preparazione e una preparazione in corso sopravvive al ricaricamento della pagina.</li>
+          <li>Il tablet torna da solo all'attesa dopo ${c.idleSeconds} secondi di inattività (non durante la preparazione); una preparazione in corso sopravvive al ricaricamento della pagina.</li>
           <li>Il <b>registro</b> (pulsante in basso a destra nella schermata di attesa, password ${tag(c.logPassword)}) elenca ogni preparazione: data, giocatore, talento, risorse con il loro cartellino, esito.</li>
           <li>I dati stanno in <code>public/data/*.json</code>; dopo averli modificati: <code>bun run check-data</code>, poi <code>bun run manuale</code> per rigenerare questo documento.</li>
         </ul>
@@ -416,20 +425,58 @@ function html(shots: { file: string; title: string; text: string }[]) {
       .join("")}</div>`,
   );
 
-  // principi
+  // principi: tipi di ricetta in base al tipo dei due principi
+  const kindOf = (ps: string[]) =>
+    ps
+      .map((p) => principle(p).type)
+      .sort()
+      .join("+");
+  const kinds = types
+    .flatMap((a, i) => types.slice(i).map((b) => [a, b]))
+    .map(([a, b]) => ({
+      key: [a, b].sort().join("+"),
+      label:
+        a === b
+          ? `${esc(plural(a))} + ${esc(plural(a))}: due risorse ${esc(plural(a))}`
+          : `mista: una risorsa ${esc(a)} e una ${esc(b)}`,
+    }));
   section(
     "principi",
     "Principi",
-    `<p class="note">Da quali lavorazioni (risorsa + strumento) si ottiene ogni principio; ×2 o ×3 se la stessa lavorazione lo dà più volte. Per una ricetta X + Y servono un componente che dia X e uno che dia Y.</p>
+    `<div class="rule"><div><b>Regola dei principi</b><ul>${types
+      .map(
+        (t) =>
+          `<li>dalle risorse <b>${plural(t)}</b>: ${d.principles
+            .filter((p) => p.type === t)
+            .map((p) => pchip(p.id))
+            .join("")}</li>`,
+      )
+      .join("")}<li>le <b>leggendarie</b> fanno eccezione e possono dare anche principi dell'altro tipo (<span class="pc x"></span> nelle tabelle)</li></ul></div>
+      <div><b>Quindi il tipo di ricetta dice quali risorse servono</b>
+      <table class="kinds"><tr><th>Ricetta</th>${talentIds.map((id) => `<th>${esc(d.talents[id].name)}</th>`).join("")}</tr>
+      ${kinds
+        .map(
+          (k) =>
+            `<tr><td>${k.label}</td>${talentIds.map((id) => `<td>${d.talents[id].recipes.filter((r) => kindOf(r.principles) === k.key).length}</td>`).join("")}</tr>`,
+        )
+        .join("")}</table></div></div>
+    <p class="note">Da quali lavorazioni (risorsa + strumento) si ottiene ogni principio; ×2 o ×3 se la stessa lavorazione lo dà più volte, ✦ se viene da una leggendaria di un altro tipo. Per una ricetta X + Y servono un componente che dia X e uno che dia Y.</p>
     <table class="sources"><tr><th>Principio</th><th>Si ottiene da</th></tr>
-    ${d.principles
-      .map((p) => {
-        const src = comps.flatMap((cp) => {
-          const n = count(cp.ps, p.id);
-          return n ? [`${compName(cp)}${n > 1 ? ` <b>×${n}</b>` : ""}`] : [];
-        });
-        return `<tr><td class="nowrap">${pchip(p.id)}</td><td>${src.length ? src.join(" · ") : "<i>da nessuna lavorazione</i>"}</td></tr>`;
-      })
+    ${types
+      .map(
+        (t) =>
+          `<tr class="group"><td colspan="2">Dalle risorse ${plural(t)}</td></tr>` +
+          d.principles
+            .filter((p) => p.type === t)
+            .map((p) => {
+              const src = comps.flatMap((cp) => {
+                const n = count(cp.ps, p.id);
+                return n ? [`${crosses(cp.r, p.id) ? "✦ " : ""}${compName(cp)}${n > 1 ? ` <b>×${n}</b>` : ""}`] : [];
+              });
+              return `<tr><td class="nowrap">${pchip(p.id)}</td><td>${src.length ? src.join(" · ") : "<i>da nessuna lavorazione</i>"}</td></tr>`;
+            })
+            .join(""),
+      )
       .join("")}</table>`,
   );
 
@@ -448,7 +495,7 @@ function html(shots: { file: string; title: string; text: string }[]) {
       ${d.tools
         .map((t) => {
           const ps = r.principles[t.id] ?? [];
-          return `<td>${ps.length ? ps.map((x) => pchip(x)).join("") : `<span class="lost">nulla: risorsa persa</span>`}</td>`;
+          return `<td>${ps.length ? ps.map((x) => rchip(r, x)).join("") : `<span class="lost">nulla: risorsa persa</span>`}</td>`;
         })
         .join("")}</tr>`,
       )
@@ -471,16 +518,16 @@ function html(shots: { file: string; title: string; text: string }[]) {
         ${d.tools
           .map((t) => {
             const ps = r.principles[t.id] ?? [];
-            return `<div class="line"><img src="${img(t.image)}"/><span class="tn">${esc(t.name)}</span>${ps.length ? ps.map((x) => pchip(x)).join("") : `<span class="lost">nulla</span>`}</div>`;
+            return `<div class="line"><img src="${img(t.image)}"/><span class="tn">${esc(t.name)}</span>${ps.length ? ps.map((x) => rchip(r, x)).join("") : `<span class="lost">nulla</span>`}</div>`;
           })
           .join("")}
         ${sp.length ? `<p class="small"><b>Ricette speciali:</b> ${sp.join(", ")}</p>` : ""}
       </div></div>`;
   };
-  for (const type of [...new Set(d.resources.map((r) => r.type))])
+  for (const type of types)
     section(
       `risorse-${type}`,
-      `Risorse ${type.replace(/e$/, "i")}`,
+      `Risorse ${plural(type)}`,
       chunks(d.resources.filter((r) => r.type === type).map(resCard), 6)
         .map((cards) => `<div class="resources">${cards.join("")}</div>`)
         .join(""),
@@ -596,6 +643,15 @@ code{font:700 8pt ui-monospace,Menlo,monospace;background:#efe6d4;border-radius:
 .gl svg{width:3.8mm;height:3.8mm}
 .pc{display:inline-flex;align-items:center;gap:1mm;margin:.4mm 1.2mm .4mm 0;font-weight:600;white-space:nowrap}
 .pc small{font-weight:800}
+.pc.x{outline:.35mm dashed #c98a12;outline-offset:.3mm;border-radius:2mm}
+.pc.x::after{content:"✦";color:#c98a12;margin-left:.3mm}
+.rule{display:flex;gap:8mm;border:.4mm solid #c98a12;background:#fff7e6;border-radius:2.5mm;padding:2.5mm 4mm;margin:0 0 2mm;font-size:9pt}
+.rule ul{margin:1mm 0 0;padding-left:4mm}.rule li{margin:.5mm 0}
+.rule table.kinds{margin-top:1mm;border-collapse:collapse;font-size:8.5pt;width:auto}
+.rule table.kinds th,.rule table.kinds td{padding:.8mm 4mm;border-bottom:.2mm solid #e6d6b0;text-align:left}
+.rule table.kinds td+td,.rule table.kinds th+th{text-align:center}
+table.sources td{padding:1mm 2.5mm;font-size:8.5pt;line-height:1.35}
+table.sources tr.group td{background:#f1e8d6;font-weight:700;font-size:8.5pt;letter-spacing:.03em;padding:.8mm 2.5mm}
 .lost{color:#b8323f;font-weight:800;font-size:8pt}
 .warn{color:#b8323f}
 .shots{display:grid;grid-template-columns:1fr 1fr;gap:3mm 6mm;width:246mm;margin:0 auto}
@@ -669,7 +725,12 @@ async function chrome() {
     { stdout: "ignore", stderr: "ignore" },
   );
   const portFile = join(dir, "DevToolsActivePort");
-  for (let i = 0; i < 100 && !existsSync(portFile); i++) await sleep(100);
+  for (let i = 0; i < 300 && !existsSync(portFile); i++) await sleep(100); // fino a 30 s: al primo avvio Chrome può essere lento
+  if (!existsSync(portFile)) {
+    proc.kill();
+    rmSync(dir, { recursive: true, force: true });
+    throw new Error("Chrome non si è avviato entro 30 secondi: riprova");
+  }
   await sleep(200);
   const port = readFileSync(portFile, "utf8").split("\n")[0];
   const targets = (await (
@@ -758,7 +819,10 @@ async function screenshots(tmp: string) {
       break;
     await sleep(150);
   }
-  const b = await chrome();
+  const b = await chrome().catch((e) => {
+    server.kill(); // niente processi orfani se Chrome non parte
+    throw e;
+  });
   const shots: { file: string; title: string; text: string }[] = [];
   try {
     await b.send("Emulation.setDeviceMetricsOverride", {

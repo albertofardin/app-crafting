@@ -24,7 +24,7 @@ interface Props {
 
 const Crafting = ({ data, talent, player, slots, workMs, onStart }: Props) => {
   const principle = (id: string): Principle =>
-    data.principles.find(p => p.id === id) ?? { id, name: id, color: "#9d94ab" };
+    data.principles.find(p => p.id === id) ?? { id, name: id, color: "#9d94ab", type: "" };
   const tool = (id?: string) => data.tools.find(t => t.id === id);
   const resource = (id?: string) => data.resources.find(r => r.id === id);
   const ready = slots.every(slotReady);

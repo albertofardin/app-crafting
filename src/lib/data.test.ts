@@ -14,12 +14,15 @@ import { brewingSeconds, findRecipe, findSpecial, normalizeTag, pairPrinciples, 
 
 const d = { config, players, resources, tools, principles, talents, accidents } as unknown as Data;
 const img = (p: string) => existsSync(`${import.meta.dir}/../../public/${p}`);
+const LEGENDARY = "leggendaria"; // rarità che può dare principi di altri tipi
 const TOLERANCE = 5; // punti percentuali di scarto ammessi da stinkyTarget
 
 test("dati coerenti", () => {
   const ids = new Set(d.resources.map(r => r.id));
   const toolIds = d.tools.map(t => t.id);
   const pIds = new Set(d.principles.map(p => p.id));
+  const pType = new Map(d.principles.map(p => [p.id, p.type]));
+  for (const p of d.principles) expect(d.resources.map(r => r.type), `principio ${p.id}: type "${p.type}" non è un tipo di risorsa`).toContain(p.type);
   expect(pIds.size, "principi con id duplicato").toBe(d.principles.length);
   expect(new Set(toolIds).size, "strumenti con id duplicato").toBe(toolIds.length);
 
@@ -37,6 +40,10 @@ test("dati coerenti", () => {
       // lista vuota = lo strumento non ne ricava nulla
       expect([0, n], `${r.id} con ${tool}: ${ps.length} principi, ne servono ${n} (rarità ${r.rarity})`).toContain(ps.length);
       for (const p of ps) expect(pIds.has(p), `${r.id} con ${tool}: principio sconosciuto "${p}"`).toBe(true);
+      // ogni principio viene da un solo tipo di risorsa; solo le leggendarie possono sconfinare
+      if (r.rarity !== LEGENDARY)
+        for (const p of ps)
+          expect(pType.get(p), `${r.id} (${r.type}) con ${tool}: "${p}" si ricava solo da risorse di tipo ${pType.get(p)}`).toBe(r.type);
     }
   }
   for (const p of d.players) {

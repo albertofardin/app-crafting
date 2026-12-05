@@ -366,6 +366,7 @@ export default function App() {
       id,
       name: id,
       color: "#9d94ab",
+      type: "",
     };
 
   return (

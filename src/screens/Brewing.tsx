@@ -24,7 +24,11 @@ const Ingredient = ({ c }: { c: Props["components"][number] }) => (
   <div className="flex w-60 flex-col items-center gap-2">
     <div className="relative">
       <img src={c.resource.image} alt="" className="h-28 w-28 animate-float" />
-      <img src={c.tool.image} alt="" className="absolute -bottom-1 -right-6 h-12 w-12" />
+      <img
+        src={c.tool.image}
+        alt=""
+        className="absolute -bottom-1 -right-6 h-12 w-12"
+      />
     </div>
     <span className="text-lg font-semibold text-fg/80">{c.resource.name}</span>
     <span className="flex gap-1.5">
@@ -35,7 +39,19 @@ const Ingredient = ({ c }: { c: Props["components"][number] }) => (
   </div>
 );
 
-const Brewing = ({ talent, player, components, pairs, start, duration, precision, chance, speed, factor, onDone }: Props) => {
+const Brewing = ({
+  talent,
+  player,
+  components,
+  pairs,
+  start,
+  duration,
+  precision,
+  chance,
+  speed,
+  factor,
+  onDone,
+}: Props) => {
   const [now, setNow] = useState(Date.now());
   const done = useRef(false);
   const elapsed = Math.min(Math.max((now - start) / 1000, 0), duration);
@@ -67,12 +83,15 @@ const Brewing = ({ talent, player, components, pairs, start, duration, precision
         {/* al centro le particelle dei principi si scambiano e si mescolano */}
         <div className="relative h-[34vh] w-[40vw]">
           {/* bagliore che cresce con la preparazione (e respira) */}
-          <span className="absolute inset-[22%] transition-opacity duration-1000" style={{ opacity: 0.2 + p * 0.5 }}>
+          <span
+            className="absolute inset-[22%] transition-opacity duration-1000"
+            style={{ opacity: 0.2 + p * 0.5 }}
+          >
             <span className="block h-full w-full rounded-full bg-primary blur-3xl animate-breathe" />
           </span>
           <Mixing
-            left={components[0]?.principles.map(x => x.color) ?? []}
-            right={components[1]?.principles.map(x => x.color) ?? []}
+            left={components[0]?.principles.map((x) => x.color) ?? []}
+            right={components[1]?.principles.map((x) => x.color) ?? []}
             progress={p}
             className="absolute inset-0 h-full w-full"
           />
@@ -82,7 +101,10 @@ const Brewing = ({ talent, player, components, pairs, start, duration, precision
       {/* coppie scelte nel miscelatore */}
       <div className="flex items-center gap-3">
         {pairs.map(([a, b], i) => (
-          <span key={i} className="panel flex items-center gap-2 rounded-full px-4 py-1.5">
+          <span
+            key={i}
+            className="panel flex items-center gap-2 rounded-full px-4 py-1.5"
+          >
             <Glyph p={a} className="h-7 w-7" />
             <span className="text-muted">×</span>
             <Glyph p={b} className="h-7 w-7" />
@@ -95,7 +117,9 @@ const Brewing = ({ talent, player, components, pairs, start, duration, precision
           <span className="text-5xl font-extrabold tabular-nums">
             {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
           </span>
-          <span className="text-2xl font-semibold tabular-nums text-primary">{Math.floor(p * 100)}%</span>
+          <span className="text-2xl font-semibold tabular-nums text-primary">
+            {Math.floor(p * 100)}%
+          </span>
         </div>
         <div className="h-5 overflow-hidden rounded-full bg-white/10">
           <div
@@ -108,10 +132,16 @@ const Brewing = ({ talent, player, components, pairs, start, duration, precision
       </div>
 
       <div className="flex gap-4">
-        <StatBadge name="Precisione" level={precision} value={`${chance}% riuscita`} />
+        <StatBadge
+          name="Precisione"
+          level={precision}
+          value={`${chance}% riuscita`}
+        />
         <StatBadge name="Velocità" level={speed} value={speedLabel(factor)} />
       </div>
-      <p className="text-muted">Non allontanarti dall'alambicco mentre il composto ribolle.</p>
+      <p className="text-muted">
+        Non allontanarti dal laboratorio mentre il composto viene preparato.
+      </p>
     </div>
   );
 };

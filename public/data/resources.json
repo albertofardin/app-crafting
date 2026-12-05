@@ -23,8 +23,8 @@
     "image": "images/risorse/giglio-crepuscolo.png",
     "principles": {
       "mortar": ["earth", "air"],
-      "crucible": ["ether", "fire"],
-      "alembic": ["water", "ether"]
+      "crucible": ["fire", "air"],
+      "alembic": ["water", "air"]
     }
   },
   {
@@ -37,7 +37,7 @@
     "image": "images/risorse/radice-sanguinella.png",
     "principles": {
       "mortar": ["earth"],
-      "crucible": ["sulfur"],
+      "crucible": ["fire"],
       "alembic": ["water"]
     }
   },
@@ -50,9 +50,9 @@
     "description": "Pallido fungo delle gallerie profonde. Brilla di una luce fredda che i minatori seguono, e che troppo spesso non li riporta indietro.",
     "image": "images/risorse/fungo-lumescente.png",
     "principles": {
-      "mortar": ["earth", "salt"],
-      "crucible": ["mercury", "fire"],
-      "alembic": ["ether", "water"]
+      "mortar": ["earth", "water"],
+      "crucible": ["fire", "earth"],
+      "alembic": ["water", "water"]
     }
   },
   {
@@ -64,9 +64,9 @@
     "description": "Le spine di questo rovo sono vuote come ossa d'uccello. Si dice che i rovi cavi crescano dove un pellegrino ha perso la speranza.",
     "image": "images/risorse/rovo-cavo.png",
     "principles": {
-      "mortar": ["earth", "air", "salt"],
-      "crucible": ["fire", "air", "sulfur"],
-      "alembic": ["air", "ether", "mercury"]
+      "mortar": ["earth", "air", "fire"],
+      "crucible": ["fire", "fire", "air"],
+      "alembic": ["air", "water", "air"]
     }
   },
   {
@@ -78,9 +78,9 @@
     "description": "Un fiore nero dal cuore vuoto, nato ai margini dell'Abisso. Guardarlo troppo a lungo fa dimenticare il proprio nome.",
     "image": "images/risorse/fiore-abisso.png",
     "principles": {
-      "mortar": ["ether", "earth", "mercury"],
-      "crucible": ["ether", "sulfur", "ether"],
-      "alembic": ["mercury", "ether", "water"]
+      "mortar": ["earth", "ether", "water"],
+      "crucible": ["fire", "ether", "sulfur"],
+      "alembic": ["water", "ether", "mercury"]
     }
   },
   {
@@ -92,9 +92,9 @@
     "description": "Scaglia opaca di un drago minore morto di vecchiaia. Ancora calda, come se la creatura non avesse accettato la propria fine.",
     "image": "images/risorse/scaglia-drake.png",
     "principles": {
-      "mortar": ["salt", "earth", "fire"],
-      "crucible": ["fire", "sulfur", "fire"],
-      "alembic": ["mercury", "fire", "air"]
+      "mortar": ["salt", "salt", "sulfur"],
+      "crucible": ["sulfur", "sulfur", "salt"],
+      "alembic": ["mercury", "sulfur", "ether"]
     }
   },
   {
@@ -106,7 +106,7 @@
     "description": "I corvi che nidificano nei cimiteri vedono ciò che i vivi non vedono. I loro occhi, essiccati, conservano un barlume di quella vista.",
     "image": "images/risorse/occhio-corvo.png",
     "principles": {
-      "mortar": ["salt", "earth"],
+      "mortar": ["salt", "ether"],
       "crucible": ["sulfur", "ether"],
       "alembic": []
     }
@@ -133,7 +133,11 @@
     "rarity": "comune",
     "description": "Le falene cinerine danzano attorno ai falò spenti. Le loro ali lasciano sulle dita una polvere grigia che sa di sogno.",
     "image": "images/risorse/ala-falena.png",
-    "principles": { "mortar": ["air"], "crucible": ["ether"], "alembic": [] }
+    "principles": {
+      "mortar": ["ether"],
+      "crucible": ["salt"],
+      "alembic": []
+    }
   },
   {
     "id": "zanna-lupo",
@@ -144,9 +148,9 @@
     "description": "Strappata a un lupo che non proiettava ombra. È fredda come la brina e, di notte, a volte si sente ancora ringhiare.",
     "image": "images/risorse/zanna-lupo.png",
     "principles": {
-      "mortar": ["salt", "earth", "water"],
-      "crucible": ["sulfur", "ether", "earth"],
-      "alembic": ["water", "mercury", "ether"]
+      "mortar": ["salt", "salt", "ether"],
+      "crucible": ["sulfur", "ether", "salt"],
+      "alembic": ["mercury", "ether", "mercury"]
     }
   },
   {
@@ -158,7 +162,7 @@
     "description": "Il cuore della grande larva che divora i morti nelle cripte. Batte ancora, lento, una volta ogni cento respiri.",
     "image": "images/risorse/cuore-vermis.png",
     "principles": {
-      "mortar": ["earth", "salt", "salt"],
+      "mortar": ["salt", "earth", "salt"],
       "crucible": ["sulfur", "fire", "mercury"],
       "alembic": ["mercury", "water", "ether"]
     }
