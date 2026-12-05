@@ -1,7 +1,7 @@
 [
   {
     "id": "mortar",
-    "nfc": ["TOOL-01"],
+    "nfc": ["1293634215"],
     "name": "Mortaio e pestello",
     "verb": "triturare",
     "working": "Triturando",
@@ -10,7 +10,7 @@
   },
   {
     "id": "crucible",
-    "nfc": ["TOOL-02"],
+    "nfc": ["1293677927"],
     "name": "Crogiolo",
     "verb": "calcinare",
     "working": "Calcinando",
@@ -19,7 +19,7 @@
   },
   {
     "id": "alembic",
-    "nfc": ["TOOL-03"],
+    "nfc": ["1293457591"],
     "name": "Alambicco",
     "verb": "distillare",
     "working": "Distillando",
