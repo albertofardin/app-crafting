@@ -120,7 +120,7 @@ Se il tablet si ricarica o si spegne durante una preparazione, alla riapertura l
 
 ## Pubblicazione (GitHub Pages)
 
-A ogni push su `main` il workflow `.github/workflows/pages.yml` controlla i dati (`check-data`), fa la build e pubblica `dist/` su GitHub Pages. Se i JSON hanno errori la pubblicazione si ferma e il sito resta alla versione precedente.
+Il workflow `.github/workflows/pages.yml` parte solo quando su `main` arriva un aumento di versione fatto con `npm version patch` / `minor` / `major` (commit il cui messaggio è solo il numero, es. `0.4.1`, e che dev'essere l'ultimo del push), oppure a mano da **Actions → GitHub Pages → Run workflow**. Controlla i dati (`check-data`), fa la build e pubblica `dist/` su GitHub Pages. Se i JSON hanno errori la pubblicazione si ferma e il sito resta alla versione precedente.
 
 Da fare una volta sola: su GitHub, **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 

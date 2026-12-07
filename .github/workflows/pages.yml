@@ -1,4 +1,6 @@
-# A ogni push su main: controlla i dati, fa la build e pubblica dist/ su GitHub Pages.
+# Solo quando l'ultimo commit del push su main è un aumento di versione fatto con
+# `npm version patch|minor|major` (messaggio = solo il numero, es. "0.4.1"),
+# oppure a mano da Actions: controlla i dati, fa la build e pubblica dist/ su GitHub Pages.
 name: GitHub Pages
 
 on:
@@ -11,12 +13,26 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
 jobs:
+  # il messaggio passa da una variabile d'ambiente, mai dentro lo script (niente iniezioni)
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      bump: ${{ steps.check.outputs.bump }}
+    steps:
+      - id: check
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          if [[ "$MSG" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then echo "bump=true"; else echo "bump=false"; fi >> "$GITHUB_OUTPUT"
+
   deploy:
+    needs: version
+    if: github.event_name == 'workflow_dispatch' || needs.version.outputs.bump == 'true'
+    # qui e non sul workflow: un push normale non deve annullare un deploy in corso
+    concurrency:
+      group: pages
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     environment:
       name: github-pages
