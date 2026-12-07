@@ -7,86 +7,69 @@
     "minutes": 1,
     "recipes": [
       {
-        "principles": ["fire", "earth"],
+        "principles": ["earth", "earth", "salt"],
+        "name": "Pozione di Cura",
+        "description": "Il sapore della terra bagnata. Cura 2 punti ferita."
+      },
+      {
+        "principles": ["fire", "earth", "sulfur"],
         "name": "Pozione di Brace Vitale",
         "description": "Un calore rosso si diffonde nel petto. Cura 2 punti ferita."
       },
       {
-        "principles": ["earth", "earth"],
+        "principles": ["earth", "water", "air"],
         "name": "Pozione Cinerea Diluita",
         "description": "Sa di fuliggine e di casa perduta. Cura 1 punto ferita."
       },
       {
-        "principles": ["water", "sulfur"],
+        "principles": ["water", "sulfur", "salt"],
         "name": "Pozione del Sangue Rappreso",
         "description": "Densa e ferrosa. Ferma immediatamente un'emorragia o il dissanguamento."
       },
       {
-        "principles": ["water", "ether"],
-        "name": "Pozione della Vista Pallida",
-        "description": "Le pupille si fanno lattiginose. Per 10 minuti vedi nel buio e percepisci le creature invisibili."
-      },
-      {
-        "principles": ["water", "air"],
+        "principles": ["water", "air", "ether"],
         "name": "Pozione del Sonno Grigio",
         "description": "Chi la beve cade in un sonno profondo per 10 minuti. Nulla lo sveglia, se non un colpo."
       },
       {
-        "principles": ["mercury", "sulfur"],
+        "principles": ["water", "sulfur", "mercury"],
         "name": "Pozione Pestilente",
         "description": "Veleno. Chi la beve perde 1 punto ferita ogni 5 minuti, finché non viene curato."
       },
       {
-        "principles": ["fire", "salt"],
+        "principles": ["fire", "fire", "salt"],
         "name": "Pozione di Pelle di Brace",
         "description": "La pelle si fa calda e coriacea. Immune ai danni da fuoco per uno scontro."
       },
       {
-        "principles": ["fire", "sulfur"],
+        "principles": ["fire", "fire", "sulfur"],
         "name": "Pozione della Furia del Branco",
         "description": "+1 danno per uno scontro. Al termine sei esausto e non puoi correre per 10 minuti."
       },
       {
-        "principles": ["air", "salt"],
-        "name": "Pozione della Speranza Cava",
-        "description": "Un vuoto quieto ti riempie. Immune alla paura per 30 minuti."
-      },
-      {
-        "principles": ["air", "earth"],
+        "principles": ["air", "air", "ether"],
         "name": "Pozione del Volo Notturno",
         "description": "Una volta, puoi abbandonare uno scontro senza poter essere inseguito."
       },
       {
-        "principles": ["water", "water"],
+        "principles": ["water", "water", "salt"],
         "name": "Pozione d'Acqua Lustrale",
         "description": "Limpida e gelida. Annulla un veleno o una malattia subiti nell'ultima ora."
       },
       {
-        "principles": ["fire", "mercury"],
+        "principles": ["fire", "air", "mercury"],
         "name": "Pozione del Passo Febbrile",
         "description": "Il cuore accelera. Per 10 minuti nessuno può raggiungerti di corsa; poi non puoi correre per 10 minuti."
       },
       {
-        "principles": ["salt", "earth"],
-        "name": "Pozione della Pietra",
-        "description": "Le membra si fanno pesanti. Per uno scontro non puoi essere atterrato né spinto."
-      },
-      {
-        "principles": ["ether", "mercury"],
+        "principles": ["air", "water", "mercury"],
         "name": "Pozione della Lingua Sciolta",
         "description": "Chi la beve deve rispondere con sincerità alla prossima domanda che gli viene posta."
-      }
-    ],
-    "specials": [
-      {
-        "resources": ["cuore-vermis", "radice-sanguinella"],
-        "name": "Pozione del Secondo Respiro",
-        "description": "Somministrata a un morente, lo riporta a 1 punto ferita."
       },
       {
-        "resources": ["fiore-abisso", "occhio-corvo"],
-        "name": "Pozione dell'Occhio Abissale",
-        "description": "Per un istante l'Abisso ricambia lo sguardo. Puoi porre una domanda a un master sul luogo in cui ti trovi."
+        "principles": ["quintessence", "water", "salt"],
+        "name": "Panacea Verde",
+        "description": "Ricetta unica. Cura tutti i punti ferita, ogni veleno e ogni malattia."
       }
     ]
   },
@@ -98,86 +81,69 @@
     "minutes": 2,
     "recipes": [
       {
-        "principles": ["water", "earth"],
+        "principles": ["water", "water", "earth"],
         "name": "Unguento Lenitivo",
         "description": "Applicato su una ferita, cura 1 punto ferita. Può essere usato su altri."
       },
       {
-        "principles": ["water", "salt"],
+        "principles": ["water", "earth", "salt"],
         "name": "Unguento Cicatrizzante",
         "description": "Applicato su una ferita, ferma un'emorragia."
       },
       {
-        "principles": ["salt", "earth"],
+        "principles": ["earth", "salt", "salt"],
         "name": "Unguento di Scaglia",
         "description": "La pelle si indurisce come squame. +1 armatura per uno scontro."
       },
       {
-        "principles": ["salt", "sulfur"],
+        "principles": ["sulfur", "sulfur", "mercury"],
         "name": "Unguento Venefico da Lama",
         "description": "Da spalmare su un'arma. Il prossimo colpo andato a segno avvelena il bersaglio."
       },
       {
-        "principles": ["ether", "fire"],
+        "principles": ["fire", "air", "ether"],
         "name": "Unguento Luminoso",
         "description": "Un oggetto o un'arma emana luce fredda per un'ora e rivela gli spettri vicini."
       },
       {
-        "principles": ["fire", "earth"],
+        "principles": ["earth", "fire", "sulfur"],
         "name": "Unguento del Cacciatore",
         "description": "Da spalmare su un'arma. +1 danno contro le bestie per uno scontro."
       },
       {
-        "principles": ["air", "earth"],
+        "principles": ["air", "earth", "ether"],
         "name": "Unguento del Passo Silente",
         "description": "Per 10 minuti i tuoi passi non fanno rumore: non puoi essere sentito avvicinarti."
       },
       {
-        "principles": ["water", "sulfur"],
+        "principles": ["water", "sulfur", "mercury"],
         "name": "Unguento dell'Untore",
         "description": "Il male scaccia il male. Cura una malattia o un'infezione."
       },
       {
-        "principles": ["salt", "salt"],
-        "name": "Unguento Spinato",
-        "description": "La pelle si copre di spine invisibili. Il primo che ti colpisce in mischia subisce 1 danno."
-      },
-      {
-        "principles": ["water", "mercury"],
+        "principles": ["water", "water", "mercury"],
         "name": "Unguento della Brina",
         "description": "Da spalmare su un'arma. Il prossimo colpo infligge danno da gelo e rallenta il bersaglio."
       },
       {
-        "principles": ["earth", "earth"],
-        "name": "Unguento d'Argilla",
-        "description": "Sigilla la pelle come terracotta. Per uno scontro non puoi sanguinare."
-      },
-      {
-        "principles": ["fire", "sulfur"],
+        "principles": ["fire", "fire", "sulfur"],
         "name": "Unguento Ardente",
         "description": "Da spalmare su un'arma. Il prossimo colpo andato a segno infligge danno da fuoco."
       },
       {
-        "principles": ["air", "salt"],
+        "principles": ["air", "air", "salt"],
         "name": "Unguento della Piuma",
         "description": "Per 10 minuti cadute e spinte non ti feriscono."
       },
       {
-        "principles": ["mercury", "earth"],
+        "principles": ["earth", "mercury", "mercury"],
         "name": "Unguento Specchiante",
         "description": "Da spalmare su uno scudo o un'armatura. Respinge il primo incantesimo che ti colpisce."
-      }
-    ],
-    "specials": [
-      {
-        "resources": ["cuore-vermis", "muschio-cinereo"],
-        "name": "Unguento della Carne Ricucita",
-        "description": "La carne si richiude da sola. Cura completamente una ferita grave o un arto inutilizzabile."
       },
       {
-        "resources": ["fiore-abisso", "scaglia-drake"],
-        "name": "Unguento dell'Abisso",
-        "description": "Da spalmare su un'arma. Per uno scontro colpisce le creature incorporee."
+        "principles": ["azoth", "sulfur", "fire"],
+        "name": "Unguento dell'Azoth",
+        "description": "Ricetta unica. Da spalmare su un'arma: fino alla fine dell'evento colpisce anche le creature incorporee e infligge +1 danno."
       }
     ]
   },
@@ -189,96 +155,69 @@
     "minutes": 3,
     "recipes": [
       {
-        "principles": ["fire", "fire"],
+        "principles": ["fire", "sulfur", "sulfur"],
         "name": "Elisir della Fiamma Interiore",
         "description": "Una brace che non si spegne. +1 punto ferita massimo fino alla fine dell'evento."
       },
       {
-        "principles": ["air", "ether"],
+        "principles": ["air", "ether", "ether"],
         "name": "Elisir dei Sogni Cinerei",
         "description": "La prossima volta che dormi riceverai una visione. Avvisa un master."
       },
       {
-        "principles": ["ether", "ether"],
+        "principles": ["ether", "ether", "mercury"],
         "name": "Elisir della Seconda Vista",
         "description": "Fino all'alba vedi gli spiriti e puoi parlare con loro."
       },
       {
-        "principles": ["air", "sulfur"],
+        "principles": ["air", "sulfur", "ether"],
         "name": "Elisir del Crepuscolo Eterno",
         "description": "Puoi porre tre domande a un cadavere, che risponderà con la verità."
       },
       {
-        "principles": ["air", "salt"],
+        "principles": ["water", "salt", "salt"],
         "name": "Elisir dell'Umanità Ritrovata",
         "description": "Rimuove una maledizione o un livello di corruzione."
       },
       {
-        "principles": ["fire", "salt"],
+        "principles": ["fire", "fire", "salt"],
         "name": "Elisir della Brace Perenne",
         "description": "Fino alla fine dell'evento sei immune al freddo e resistente al fuoco."
       },
       {
-        "principles": ["earth", "sulfur"],
+        "principles": ["earth", "sulfur", "mercury"],
         "name": "Elisir della Caccia",
         "description": "Per un'ora fiuti le tracce di chiunque tu abbia visto: un master ti indicherà la direzione."
       },
       {
-        "principles": ["ether", "sulfur"],
+        "principles": ["sulfur", "ether", "salt"],
         "name": "Elisir della Bestia Notturna",
         "description": "Fino all'alba ti muovi nell'oscurità come un lupo: +1 danno di notte, ma la luce del fuoco ti ferisce."
       },
       {
-        "principles": ["mercury", "mercury"],
+        "principles": ["mercury", "mercury", "mercury"],
         "name": "Elisir del Mercurio Vivo",
         "description": "Il metallo vivo scorre nelle vene. Fino alla fine dell'evento puoi cambiare il tuo aspetto una volta: avvisa un master."
       },
       {
-        "principles": ["water", "ether"],
+        "principles": ["water", "ether", "mercury"],
         "name": "Elisir della Marea d'Ombra",
         "description": "Per un'ora puoi nasconderti in qualsiasi ombra: chi non ti ha visto entrarvi non può trovarti."
       },
       {
-        "principles": ["air", "mercury"],
-        "name": "Elisir del Vento Muto",
-        "description": "Fino all'alba puoi sussurrare a una persona lontana, e nessun altro ti sente."
-      },
-      {
-        "principles": ["fire", "ether"],
-        "name": "Elisir della Fenice",
-        "description": "La prossima volta che vieni curato recuperi tutti i punti ferita."
-      },
-      {
-        "principles": ["salt", "salt"],
+        "principles": ["salt", "salt", "salt"],
         "name": "Elisir del Sigillo",
         "description": "Chiude una porta, uno scrigno o un libro: fino alla fine dell'evento solo tu potrai riaprirlo."
       },
       {
-        "principles": ["mercury", "sulfur"],
+        "principles": ["salt", "sulfur", "mercury"],
         "name": "Elisir delle Nozze Chimiche",
         "description": "L'unione degli opposti. Fino all'alba puoi prestare una tua abilità a un altro personaggio: avvisa un master."
-      }
-    ],
-    "specials": [
-      {
-        "resources": ["cuore-vermis", "scaglia-drake"],
-        "name": "Elisir del Sangue di Drago",
-        "description": "Fino alla fine dell'evento sei immune a tutti i veleni."
       },
       {
-        "resources": ["cuore-vermis", "fiore-abisso"],
-        "name": "Elisir del Non-Morto",
-        "description": "La prossima volta che muori ti rialzi dopo 5 minuti con 1 punto ferita. Ogni uso lascia un segno: avvisa un master."
-      },
-      {
-        "resources": ["fiore-abisso", "rovo-cavo"],
-        "name": "Elisir della Promessa Infranta",
-        "description": "Spezza un giuramento magico o un vincolo che ti lega."
-      },
-      {
-        "resources": ["cuore-vermis", "sangue-ratto"],
-        "name": "Elisir della Pestilenza Antica",
-        "description": "Un contagio dimenticato da secoli. Contatta un master prima di usarlo."
+        "principles": ["quintessence", "azoth", "ether"],
+        "name": "Elisir della Pietra Rossa",
+        "description": "Ricetta unica. Se muori entro la fine dell'evento, torni in vita con 1 punto ferita. Avvisa un master quando lo bevi."
       }
     ]
   }

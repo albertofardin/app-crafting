@@ -52,7 +52,7 @@
     "principles": {
       "mortar": ["earth", "water"],
       "crucible": ["fire", "earth"],
-      "alembic": ["water", "water"]
+      "alembic": ["water", "air"]
     }
   },
   {
@@ -65,8 +65,8 @@
     "image": "images/risorse/rovo-cavo.png",
     "principles": {
       "mortar": ["earth", "air", "fire"],
-      "crucible": ["fire", "fire", "air"],
-      "alembic": ["air", "water", "air"]
+      "crucible": ["fire", "air", "earth"],
+      "alembic": ["air", "water", "fire"]
     }
   },
   {
@@ -78,9 +78,9 @@
     "description": "Un fiore nero dal cuore vuoto, nato ai margini dell'Abisso. Guardarlo troppo a lungo fa dimenticare il proprio nome.",
     "image": "images/risorse/fiore-abisso.png",
     "principles": {
-      "mortar": ["earth", "ether", "water"],
-      "crucible": ["fire", "ether", "sulfur"],
-      "alembic": ["water", "ether", "mercury"]
+      "mortar": ["earth", "water", "quintessence"],
+      "crucible": ["fire", "earth", "sulfur"],
+      "alembic": ["water", "air", "sulfur"]
     }
   },
   {
@@ -92,8 +92,8 @@
     "description": "Scaglia opaca di un drago minore morto di vecchiaia. Ancora calda, come se la creatura non avesse accettato la propria fine.",
     "image": "images/risorse/scaglia-drake.png",
     "principles": {
-      "mortar": ["salt", "salt", "sulfur"],
-      "crucible": ["sulfur", "sulfur", "salt"],
+      "mortar": ["salt", "sulfur", "mercury"],
+      "crucible": ["sulfur", "salt", "ether"],
       "alembic": ["mercury", "sulfur", "ether"]
     }
   },
@@ -148,9 +148,9 @@
     "description": "Strappata a un lupo che non proiettava ombra. È fredda come la brina e, di notte, a volte si sente ancora ringhiare.",
     "image": "images/risorse/zanna-lupo.png",
     "principles": {
-      "mortar": ["salt", "salt", "ether"],
+      "mortar": ["salt", "ether", "mercury"],
       "crucible": ["sulfur", "ether", "salt"],
-      "alembic": ["mercury", "ether", "mercury"]
+      "alembic": ["mercury", "ether", "salt"]
     }
   },
   {
@@ -162,9 +162,9 @@
     "description": "Il cuore della grande larva che divora i morti nelle cripte. Batte ancora, lento, una volta ogni cento respiri.",
     "image": "images/risorse/cuore-vermis.png",
     "principles": {
-      "mortar": ["salt", "earth", "salt"],
-      "crucible": ["sulfur", "fire", "mercury"],
-      "alembic": ["mercury", "water", "ether"]
+      "mortar": ["salt", "mercury", "fire"],
+      "crucible": ["sulfur", "mercury", "fire"],
+      "alembic": ["mercury", "ether", "azoth"]
     }
   }
 ]

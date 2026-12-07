@@ -35,7 +35,8 @@ export default {
           "20%": { opacity: ".9" },
           "100%": { transform: "translateY(-120px)", opacity: "0" },
         },
-        shimmer: { to: { backgroundPosition: "40px 0" } },
+        // riflesso di luce che attraversa la barra di preparazione
+        sheen: { from: { transform: "translateX(-100%)" }, to: { transform: "translateX(400%)" } },
         shake: {
           "0%,100%": { transform: "translateX(0)" },
           "20%,60%": { transform: "translateX(-10px)" },
@@ -70,7 +71,7 @@ export default {
         float: "float 4s ease-in-out infinite",
         wave: "wave 2.5s linear infinite",
         bubble: "bubble 3s ease-in infinite",
-        shimmer: "shimmer 1s linear infinite",
+        sheen: "sheen 2.4s ease-in-out infinite",
         shake: "shake .6s ease-in-out 1",
         grind: "grind .5s ease-in-out infinite",
         flicker: "flicker .4s ease-in-out infinite",

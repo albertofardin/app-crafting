@@ -1,34 +1,49 @@
 import Button from "../components/Button";
 import ComponentCard from "../components/ComponentCard";
+import { Glyph, groupPrinciples } from "../components/PrincipleBadge";
 import type { Data, Principle, Resource } from "../lib/data";
 
 // stato di un riquadro: strumento scelto, risorsa lavorata e principi estratti
 export interface Slot {
   tool?: string;
   scan?: { tag: string; r: Resource };
-  principles?: string[]; // presenti a lavorazione finita
+  principles?: string[]; // presenti a lavorazione finita, con i doppioni
   working?: boolean;
   wasted?: { tool: string; resource: string }; // ultimo tentativo senza risultato
 }
 
 export const slotReady = (s: Slot) => !!s.scan && !s.working && !!s.principles?.length;
 
+// scorta di principi: tutti quelli estratti dai componenti pronti, in ordine
+export const pool = (slots: Slot[]) => slots.filter(slotReady).flatMap(s => s.principles!);
+
+export const MIN_PRINCIPLES = 3; // un terzetto
+
 interface Props {
   data: Data;
   talent: string;
   player: string;
-  slots: [Slot, Slot];
+  slots: Slot[];
+  max: number; // massimo dei componenti
   workMs: number;
   onStart: () => void;
 }
 
-const Crafting = ({ data, talent, player, slots, workMs, onStart }: Props) => {
+// Componenti: il giocatore ne lavora quanti ne vuole (fino a max). Dopo ogni
+// lavorazione riuscita compare un nuovo riquadro; quando la scorta basta per
+// almeno un terzetto può passare a comporre i terzetti.
+const Crafting = ({ data, talent, player, slots, max, workMs, onStart }: Props) => {
   const principle = (id: string): Principle =>
     data.principles.find(p => p.id === id) ?? { id, name: id, color: "#9d94ab", type: "" };
   const tool = (id?: string) => data.tools.find(t => t.id === id);
   const resource = (id?: string) => data.resources.find(r => r.id === id);
-  const ready = slots.every(slotReady);
   const active = slots.findIndex(s => !slotReady(s));
+  const stock = pool(slots);
+  const busy = slots.some(s => s.working);
+  const ready = stock.length >= MIN_PRINCIPLES && !busy;
+  const compact = slots.length >= 3;
+  const width = slots.length >= 4 ? "w-[22vw]" : slots.length === 3 ? "w-[28vw]" : "w-[36vw]";
+  const done = slots.filter(slotReady).length;
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 py-6">
@@ -37,22 +52,16 @@ const Crafting = ({ data, talent, player, slots, workMs, onStart }: Props) => {
         <h1 className="title text-5xl">{talent}</h1>
       </div>
 
-      <div className="flex h-[70vh] items-stretch gap-6">
+      <div className="flex h-[62vh] items-stretch gap-4">
         {slots.map((s, i) => {
           const wastedTool = tool(s.wasted?.tool);
           const wastedRes = resource(s.wasted?.resource);
-          return [
-            i === 1 && (
-              <span
-                key="x"
-                className="flex h-14 w-14 items-center justify-center self-center rounded-full border border-primary/60 bg-primary/15 text-3xl font-light text-primary shadow-[0_0_30px] shadow-primary/40"
-              >
-                ×
-              </span>
-            ),
+          return (
             <ComponentCard
               key={i}
-              label={i ? "Secondo componente" : "Primo componente"}
+              className={width}
+              compact={compact}
+              label={`Componente ${i + 1}`}
               active={i === active}
               tool={tool(s.tool)}
               resource={s.scan?.r}
@@ -60,19 +69,42 @@ const Crafting = ({ data, talent, player, slots, workMs, onStart }: Props) => {
               workMs={workMs}
               principles={s.working ? undefined : s.principles?.map(principle)}
               wasted={wastedTool && wastedRes ? { tool: wastedTool, resource: wastedRes } : undefined}
-            />,
-          ];
+            />
+          );
         })}
       </div>
 
-      {/* sotto: con i due componenti pronti si passa all'abbinamento dei principi */}
-      <div className="flex h-16 items-center gap-6">
-        {ready ? (
-          <Button className="text-xl duration-500 animate-in fade-in zoom-in-90" onClick={onStart}>
-            Abbina i principi →
-          </Button>
+      {/* scorta di principi raccolti finora */}
+      <div className="flex h-12 items-center gap-3">
+        <span className="label">Scorta</span>
+        {stock.length ? (
+          groupPrinciples(stock.map(principle)).map(({ p, qty }) => (
+            <span key={p.id} className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/30 py-1 pl-1.5 pr-3">
+              <Glyph p={p} className="h-7 w-7" />
+              <span className="font-semibold" style={{ color: p.color }}>
+                {p.name}
+              </span>
+              <span className="font-extrabold text-fg/80">×{qty}</span>
+            </span>
+          ))
         ) : (
-          <p className="text-lg text-muted">Per ogni componente: prima lo strumento, poi la risorsa.</p>
+          <span className="text-muted/60">ancora nessun principio</span>
+        )}
+      </div>
+
+      <div className="flex h-14 items-center gap-6">
+        {ready ? (
+          <>
+            {done < max && <p className="text-lg text-muted">Puoi aggiungere altri componenti, oppure</p>}
+            <Button className="text-xl duration-500 animate-in fade-in zoom-in-90" onClick={onStart}>
+              Componi i terzetti →
+            </Button>
+          </>
+        ) : (
+          <p className="text-lg text-muted">
+            Per ogni componente: prima lo strumento, poi la risorsa. Servono almeno {MIN_PRINCIPLES} principi
+            {done >= max && " (hai raggiunto il massimo dei componenti)"}.
+          </p>
         )}
       </div>
     </div>

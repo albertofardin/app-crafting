@@ -5,7 +5,22 @@
     "nfc": "warda",
     "precision": 3,
     "speed": 3,
+    "focus": 3,
+    "analysis": 3,
     "talents": ["potions", "ointments", "elixirs"],
+    "tools": ["mortar", "crucible", "alembic"],
+    "accidents": true
+  },
+  {
+    "id": "comm",
+    "name": "Comm",
+    "nfc": "comm",
+    "precision": 1,
+    "speed": 1,
+    "focus": 1,
+    "analysis": 1,
+    "talents": ["potions"],
+    "tools": ["mortar"],
     "accidents": true
   },
   {
@@ -14,7 +29,10 @@
     "nfc": "2816652036",
     "precision": 1,
     "speed": 1,
+    "focus": 1,
+    "analysis": 1,
     "talents": ["potions"],
+    "tools": ["mortar", "alembic"],
     "accidents": true
   },
   {
@@ -23,7 +41,10 @@
     "nfc": "3341984242",
     "precision": 3,
     "speed": 3,
+    "focus": 3,
+    "analysis": 3,
     "talents": ["potions", "ointments", "elixirs"],
+    "tools": ["mortar", "crucible", "alembic"],
     "accidents": true
   }
 ]

@@ -11,17 +11,17 @@ const STYLE: Record<OutcomeType, { label: string; color?: string }> = {
   failure: { label: "La mano ti ha tradito", color: "var(--fail)" },
 };
 
-// cosa fare dopo: il fallimento si può ritentare, il maleodorante no
+// cosa fare dopo: la cenere si può ritentare, il maleodorante no
 const HINT = {
   failure: {
     icon: "↻",
     color: "rgb(var(--fail))",
-    text: "Puoi ritentare: con nuove copie delle stesse risorse, lavorate con gli stessi strumenti, la ricetta può riuscire.",
+    text: "Il terzetto era giusto ma è andato in cenere: con gli stessi principi puoi ritentare.",
   },
   stinky: {
     icon: "⊘",
     color: "rgb(var(--toxic))",
-    text: "Le coppie di principi senza ricetta daranno sempre un composto maleodorante: per ottenere altro cambia risorse o strumenti.",
+    text: "I terzetti senza ricetta daranno sempre un composto maleodorante: per ottenere altro cambia principi.",
   },
 };
 
@@ -46,7 +46,7 @@ const Result = ({ type, items, accident, onAccidentRead, onDone }: Props) => {
   const { label, color } = STYLE[type];
   const main = items[0];
   const list = items.length > 1;
-  const hint = type === "failure" ? HINT.failure : items.some(i => i.type === "stinky") ? HINT.stinky : undefined;
+  const hints = (["failure", "stinky"] as const).filter(t => items.some(i => i.type === t)).map(t => HINT[t]);
   return (
     <div
       className="flex h-full items-center justify-center gap-14 px-16 py-8"
@@ -57,8 +57,12 @@ const Result = ({ type, items, accident, onAccidentRead, onDone }: Props) => {
         {type === "success" && (
           // raggi di luce che ruotano dietro al risultato
           <span
-            className="absolute -inset-16 rounded-full opacity-60 animate-spin-slow [mask-image:radial-gradient(circle,#000_30%,transparent_70%)]"
-            style={{ background: "repeating-conic-gradient(from 0deg, rgb(var(--primary)) 0deg 6deg, transparent 6deg 24deg)" }}
+            className="absolute -inset-16 rounded-full opacity-60 animate-spin-slow"
+            style={{
+              background: "repeating-conic-gradient(from 0deg, rgb(var(--primary)) 0deg 6deg, transparent 6deg 24deg)",
+              WebkitMaskImage: "radial-gradient(circle, #000 30%, transparent 70%)", // -webkit- per i Safari vecchi
+              maskImage: "radial-gradient(circle, #000 30%, transparent 70%)",
+            }}
           />
         )}
         <span className="absolute inset-8 rounded-full bg-primary/30 blur-3xl" />
@@ -81,11 +85,11 @@ const Result = ({ type, items, accident, onAccidentRead, onDone }: Props) => {
           <ul className="flex w-full flex-col gap-3">
             {items.map((it, i) => (
               <li
-                key={it.outcome.name}
+                key={`${it.type}-${it.outcome.name}`}
                 className="panel flex items-center gap-4 px-5 py-3 duration-700 animate-in fade-in slide-in-from-right-8 fill-mode-backwards"
                 style={{
                   animationDelay: `${200 + i * 150}ms`,
-                  ...(it.type === "stinky" ? { "--primary": "var(--toxic)" } : {}),
+                  ...(it.type !== "success" ? { "--primary": STYLE[it.type].color } : {}),
                 } as CSSProperties}
               >
                 <img src={it.outcome.image} alt="" className="h-20 w-20 shrink-0" />
@@ -111,15 +115,16 @@ const Result = ({ type, items, accident, onAccidentRead, onDone }: Props) => {
           </>
         )}
 
-        {hint && (
+        {hints.map(hint => (
           <p
+            key={hint.icon}
             className="flex items-center gap-3 rounded-2xl border bg-black/25 px-5 py-3 text-lg font-semibold duration-700 animate-in fade-in fill-mode-backwards [animation-delay:700ms]"
             style={{ color: hint.color, borderColor: hint.color }}
           >
             <span className="text-3xl leading-none">{hint.icon}</span>
             <span>{hint.text}</span>
           </p>
-        )}
+        ))}
 
         <Button className="text-xl" onClick={onDone}>
           Torna al laboratorio

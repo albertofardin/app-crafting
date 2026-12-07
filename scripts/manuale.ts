@@ -1,14 +1,12 @@
-// Manuale per i master (PDF A4 orizzontale): regole, screenshot dell'app e tutte
-// le tabelle di risorse, strumenti, principi e ricette, con le immagini.
-// Spoiler totale: NON è per i giocatori.
+// Manuale per i master (PDF A4 orizzontale): regole, parametri, incidenti,
+// matrice risorse × strumenti e tutte le ricette. Spoiler totale: NON è per i giocatori.
 //
-//   bun run manuale            (fa la build e poi genera "manuale/Manuale Alchimia.pdf")
+//   bun run manuale            (genera "manuale/Manuale Alchimia.pdf")
 //
 // Va rilanciato dopo ogni modifica ai JSON in public/data/. Serve Google Chrome
-// (o Chromium): percorso di default per macOS, altrimenti variabile CHROME=/percorso.
-// Gli screenshot si fanno sull'app vera (dist/ servita da vite preview) pilotata
-// via DevTools Protocol, simulando le scansioni NFC come un lettore a tastiera.
-import { spawn, type Subprocess } from "bun";
+// (o Chromium) per stampare il PDF: percorso di default per macOS, altrimenti
+// variabile CHROME=/percorso.
+import { spawn } from "bun";
 import {
   existsSync,
   mkdirSync,
@@ -22,16 +20,13 @@ import { join } from "path";
 import { pathToFileURL } from "url";
 import { GLYPH } from "../src/components/PrincipleBadge";
 import {
-  brewingSeconds,
+  extractable,
   findRecipe,
-  findSpecial,
   formatMinutes,
-  resolve,
   speedLabel,
+  yieldLabel,
   type Data,
-  type Player,
   type Resource,
-  type ResultItem,
   type Tool,
 } from "../src/lib/data";
 
@@ -39,7 +34,6 @@ const ROOT = join(import.meta.dir, "..");
 const PUBLIC = join(ROOT, "public");
 const OUT_DIR = join(ROOT, "manuale");
 const OUT = join(OUT_DIR, "Manuale Alchimia.pdf");
-const PORT = 4319;
 const WORK_MS = 3500; // come in App.tsx: durata della lavorazione di un componente
 const CHROME =
   process.env.CHROME ??
@@ -63,139 +57,31 @@ const d: Data = {
   accidents: json("accidents.json"),
 };
 const talentIds = Object.keys(d.talents);
-const tool = (id: string) => d.tools.find((t) => t.id === id)!;
 const principle = (id: string) =>
-  d.principles.find((p) => p.id === id) ?? { id, name: id, color: "#9d94ab" };
-const PERFECT: Player = {
-  id: "x",
-  name: "x",
-  nfc: "x",
-  precision: 3,
-  speed: 1,
-  talents: talentIds,
-};
+  d.principles.find((p) => p.id === id) ?? { id, name: id, color: "#9d94ab", type: "" };
+const lvls = Object.keys(d.config.yield).sort();
 
 // lavorazioni possibili: risorsa + strumento che dà almeno un principio
 type Comp = { r: Resource; tool: Tool; ps: string[] };
 const comps: Comp[] = d.resources
-  .flatMap((r) =>
-    d.tools.map((t) => ({ r, tool: t, ps: r.principles[t.id] ?? [] })),
-  )
+  .flatMap((r) => d.tools.map((t) => ({ r, tool: t, ps: extractable(r, t.id) })))
   .filter((c) => c.ps.length);
-const empty = d.resources.flatMap((r) =>
-  d.tools
-    .filter((t) => !(r.principles[t.id] ?? []).length)
-    .map((t) => ({ r, tool: t })),
-);
-const allPairs: [Comp, Comp][] = comps.flatMap((a, i) =>
-  comps.slice(i).map((b) => [a, b] as [Comp, Comp]),
-);
-// realizzabili al tavolo: due cartellini diversi (la stessa risorsa due volte solo se ne esistono più copie)
-const realPairs = allPairs.filter(
-  ([a, b]) => a.r.id !== b.r.id || a.r.nfc.length > 1,
-);
-const comp = (c: Comp) => ({
-  tool: c.tool.id,
-  resource: c.r.id,
-  principles: c.ps,
-});
-// abbinamenti possibili tra i principi di due componenti (ogni principio al massimo una volta, almeno una coppia)
-const matchings = (n: number, m: number): [number, number][][] => {
-  const out: [number, number][][] = [];
-  const go = (i: number, used: number[], acc: [number, number][]) => {
-    if (i === n) return void (acc.length && out.push(acc));
-    go(i + 1, used, acc);
-    for (let j = 0; j < m; j++)
-      if (!used.includes(j)) go(i + 1, [...used, j], [...acc, [i, j]]);
-  };
-  go(0, [], []);
-  return out;
-};
-// l'abbinamento di un esperto: più oggetti riusciti possibile, poi più coppie
-const bestPairing = (talent: string, [a, b]: [Comp, Comp]) => {
-  let best = {
-    m: [] as [number, number][],
-    r: resolve(d, PERFECT, talent, comp(a), comp(b), 0),
-    score: -1,
-  };
-  for (const m of matchings(a.ps.length, b.ps.length)) {
-    const r = resolve(
-      d,
-      PERFECT,
-      talent,
-      comp(a),
-      comp(b),
-      0,
-      m.map(([i, j]) => [a.ps[i], b.ps[j]]),
-    );
-    const score =
-      r.items.reduce(
-        (s, it) => s + (it.type === "success" ? 100 * it.qty : 0),
-        0,
-      ) + m.length;
-    if (score > best.score) best = { m, r, score };
-  }
-  return best;
-};
-const outcome = (talent: string, pr: [Comp, Comp]) => bestPairing(talent, pr).r;
-// quante volte al massimo una ricetta (coppia x+y) si ottiene da due componenti
-const count = (ps: string[], x: string) => ps.filter((p) => p === x).length;
-const maxQty = ([x, y]: string[], a: string[], b: string[]) =>
-  x === y
-    ? Math.min(count(a, x), count(b, x))
-    : Math.min(count(a, x), count(b, y)) + Math.min(count(a, y), count(b, x));
-const compName = (c: Comp) => `${c.r.name} <i>(${c.tool.name})</i>`;
-
-// statistiche per talento (stessa logica di check-data)
+// % di terzetti maleodoranti pescando principi a caso (stessa logica di check-data)
 const stats = Object.fromEntries(
   talentIds.map((id) => {
     const t = d.talents[id];
-    let pairs = 0;
-    let stinky = 0;
-    for (const [a, b] of allPairs) {
-      if (findSpecial(t, a.r.id, b.r.id)) continue;
-      for (const [x, y] of a.ps.flatMap((x) =>
-        b.ps.map((y) => [x, y] as const),
-      )) {
-        pairs++;
-        if (!findRecipe(t, x, y)) stinky++;
-      }
-    }
-    // per ogni risultato: quante combinazioni realizzabili lo danno
-    const found = new Map<string, { pr: [Comp, Comp]; qty: number }[]>();
-    for (const pr of realPairs) {
-      if (findSpecial(t, pr[0].r.id, pr[1].r.id)) continue; // lì vale la ricetta speciale
-      for (const rc of t.recipes) {
-        const qty = maxQty(rc.principles, pr[0].ps, pr[1].ps);
-        if (qty)
-          found.set(rc.name, [...(found.get(rc.name) ?? []), { pr, qty }]);
-      }
-    }
-    // ...e 3 esempi il più possibile diversi tra loro (risorse non ancora citate)
-    const uses = new Map<string, { n: number; ex: string[] }>();
-    for (const [name, xs] of found) {
-      const seen = new Set<string>();
-      const rest = [...xs];
-      const ex: string[] = [];
-      const novelty = (x: { pr: [Comp, Comp]; qty: number }) =>
-        x.pr.filter((c) => !seen.has(c.r.id)).length * 2 + (x.qty > 1 ? 1 : 0);
-      while (ex.length < 3 && rest.length) {
-        rest.sort((a, b) => novelty(b) - novelty(a));
-        const x = rest.shift()!;
-        x.pr.forEach((c) => seen.add(c.r.id));
-        ex.push(
-          `${compName(x.pr[0])} + ${compName(x.pr[1])}${x.qty > 1 ? ` <b>fino a ×${x.qty}</b>` : ""}`,
-        );
-      }
-      uses.set(name, { n: xs.length, ex });
-    }
-    return [id, { pct: Math.round((100 * stinky) / Math.max(pairs, 1)), uses }];
+    const all = comps.flatMap((c) => c.ps);
+    const freq = new Map<string, number>();
+    for (const p of all) freq.set(p, (freq.get(p) ?? 0) + 1 / all.length);
+    let hit = 0;
+    for (const [a, pa] of freq)
+      for (const [b, pb] of freq)
+        for (const [x, px] of freq) if (findRecipe(t, [a, b, x])) hit += pa * pb * px;
+    return [id, { pct: Math.round(100 - hit * 100) }];
   }),
 );
 
 // ── HTML ────────────────────────────────────────────────────────────────────
-const chunks = <T,>(xs: T[], n: number) =>
-  Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 const esc = (s: string) =>
   s
     .replace(/&/g, "&amp;")
@@ -209,15 +95,17 @@ const glyph = (id: string, cls = "gl") => {
 };
 const pchip = (id: string, n?: number, cls = "") =>
   `<span class="pc ${cls}">${n != null ? `<small>${n}</small>` : ""}${glyph(id)}${esc(principle(id).name)}</span>`;
-// ogni principio si ricava da un solo tipo di risorsa; le leggendarie possono sconfinare (✦)
+// ogni principio si ricava da un solo tipo di risorsa; le leggendarie danno un principio
+// speciale (✦): dell'altro tipo, oppure il principio unico del proprio tipo
 const plural = (type: string) => type.replace(/e$/, "i");
 const types = [...new Set(d.resources.map((r) => r.type))];
 const crosses = (r: { type: string }, id: string) => {
   const t = principle(id).type;
   return !!t && t !== r.type;
 };
+const isUnique = (id: string) => !!(principle(id) as { unique?: boolean }).unique;
 const rchip = (r: { type: string }, id: string) =>
-  crosses(r, id) ? pchip(id, undefined, "x") : pchip(id);
+  crosses(r, id) || isUnique(id) ? pchip(id, undefined, "x") : pchip(id);
 const RARITY: Record<string, string> = {
   comune: "#8a8172",
   "non comune": "#2f9e5f",
@@ -227,11 +115,16 @@ const RARITY: Record<string, string> = {
 const rarity = (r: string) =>
   `<span class="chip" style="--c:${RARITY[r] ?? "#888"}">${esc(r)}</span>`;
 const tag = (s: string) => `<code>${esc(s)}</code>`;
-const talentChip = (id: string) =>
-  `<span class="chip" style="--c:${d.talents[id]?.color ?? "#888"}">${esc(d.talents[id]?.name ?? id)}</span>`;
-const levels = (o: Record<string, number>) => Object.keys(o).sort();
+const levels = (o: Record<string, unknown>) => Object.keys(o).sort();
+const RARITY_PLURAL: Record<string, string> = { comune: "comuni", "non comune": "non comuni", rara: "rare", leggendaria: "leggendarie" };
+const raritiesText = (rs: string[]) =>
+  rs.length >= Object.keys(RARITY_PLURAL).length
+    ? "tutte le risorse"
+    : rs.length === 1
+      ? `solo le ${RARITY_PLURAL[rs[0]]}`
+      : `fino alle ${RARITY_PLURAL[rs[rs.length - 1]]}`;
 
-function html(shots: { file: string; title: string; text: string }[]) {
+function html() {
   const font = (fam: string, w: number) =>
     `@font-face{font-family:${fam};font-weight:${w};src:url(${pathToFileURL(join(ROOT, "node_modules/@fontsource", fam.toLowerCase(), "files", `${fam.toLowerCase()}-latin-${w}-normal.woff2`)).href})}`;
   const today = new Date().toLocaleDateString("it-IT", {
@@ -249,23 +142,22 @@ function html(shots: { file: string; title: string; text: string }[]) {
   };
 
   const c = d.config;
+  const an = c.analysis;
+  const pct = (o: Record<string, number>) =>
+    levels(o)
+      .map((l) => `livello ${l} ${o[l]}%`)
+      .join(", ");
   // esiti fissi (stanno nella pagina delle regole)
   const outcomes = [
     [
       "Maleodorante",
       c.stinky,
-      "Coppia di principi senza ricetta nel talento scelto. Non dipende dalla precisione: <b>quella combinazione darà sempre e solo questo</b>. È un oggetto vero, da consegnare al giocatore. Per ottenere altro bisogna cambiare risorse o strumenti.",
+      "Terzetto di principi senza ricetta nel talento scelto. Non dipende dai livelli: <b>quel terzetto darà sempre e solo questo</b>. È un oggetto vero, da consegnare al giocatore. Per ottenere altro bisogna cambiare principi, cioè risorse o strumenti.",
     ],
     [
-      "Fallimento",
+      "In cenere",
       c.failure,
-      `La miscela avrebbe dato almeno una ricetta, ma il tiro di precisione è andato male (riuscita: ${levels(
-        c.successChance,
-      )
-        .map((l) => `livello ${l} ${c.successChance[l]}%`)
-        .join(
-          ", ",
-        )}). <b>Le risorse sono perse</b>, nessun oggetto. La combinazione è giusta: con nuove copie delle stesse risorse e gli stessi strumenti si può ritentare.`,
+      `Il terzetto era una ricetta, ma il tiro di controllo è fallito (rischio: ${pct(c.failChance)}). <b>Va perso solo quel terzetto</b>, gli altri della stessa miscela non ne risentono. La combinazione è giusta: con gli stessi principi si può ritentare.`,
     ],
   ].map(
     ([
@@ -273,7 +165,7 @@ function html(shots: { file: string; title: string; text: string }[]) {
       o,
       text,
     ]) => `<div class="card outcome"><img class="dark" src="${img((o as { image: string }).image)}"/><div>
-        <h2>${title}</h2><p><b>${esc((o as { name: string }).name)}</b></p><p class="small">${esc((o as { description: string }).description)}</p><p>${text}</p></div></div>`,
+        <h2>${title}</h2><p><b>${esc((o as { name: string }).name)}</b></p><p>${text}</p></div></div>`,
   );
 
   // regole
@@ -284,95 +176,170 @@ function html(shots: { file: string; title: string; text: string }[]) {
       <div>
         <h3>Il percorso del giocatore</h3>
         <ol>
-          <li>Avvicina il proprio <b>cartellino personaggio</b> (ricettario) al lettore.</li>
-          <li>Sceglie un <b>talento</b> tra quelli appresi; gli altri compaiono bloccati, per spingere a far crescere il personaggio.</li>
-          <li>Per ognuno dei <b>due componenti</b>: scansiona uno <b>strumento</b>, poi una <b>risorsa</b>. Dopo ${WORK_MS / 1000} secondi di lavorazione compaiono i <b>principi</b> estratti (comune ${c.principlesPerRarity.comune}, non comune ${c.principlesPerRarity["non comune"]}, rara ${c.principlesPerRarity.rara}, leggendaria ${c.principlesPerRarity.leggendaria}): ${types.map((t) => `le ${esc(plural(t))} danno ${d.principles.filter((p) => p.type === t).map((p) => esc(p.name)).join(", ")}`).join("; ")} (eccezione: le leggendarie). Un altro strumento scansionato prima della risorsa sostituisce il precedente.</li>
+          <li>Avvicina il proprio <b>cartellino personaggio</b> al lettore: compare la <b>scheda</b> con i livelli (precisione, velocità, controllo, analisi, da 1 a 3) e gli <b>strumenti</b> che sa usare.</li>
+          <li>Sceglie <b>${esc(an.name)}</b> (vedi sotto) oppure un <b>talento</b> tra quelli appresi; gli altri compaiono bloccati, per spingere a far crescere il personaggio.</li>
+          <li>Prepara da 1 a <b>${c.maxComponents} componenti</b>: per ognuno scansiona uno <b>strumento</b> (solo quelli che sa usare) e poi una <b>risorsa</b>. Dopo ${WORK_MS / 1000} secondi compaiono i <b>principi</b> estratti: tanti principi diversi quanti ne dà la rarità (comune ${c.principlesPerRarity.comune}, non comune ${c.principlesPerRarity["non comune"]}, rara ${c.principlesPerRarity.rara}, leggendaria ${c.principlesPerRarity.leggendaria}), ognuno in <b>più copie secondo la precisione</b>. ${types.map((t) => `Le ${esc(plural(t))} danno ${d.principles.filter((p) => p.type === t && !p.unique).map((p) => esc(p.name)).join(", ")}`).join("; ")}. Le <b>leggendarie</b> danno anche un principio speciale: uno dell'altro tipo, oppure (con un solo strumento) il <b>principio unico</b> del loro tipo (${d.principles.filter((p) => p.unique).map((p) => esc(p.name)).join(", ")}), che serve per le ricette uniche.</li>
           <li>Se lo strumento <b>non ricava nulla</b> la risorsa è persa (nel registro: “sprecata”) e il riquadro si riapre per riprovare.</li>
-          <li><b>Abbina i principi</b>: il giocatore unisce a mano un principio del primo componente con uno del secondo (tocca uno da una parte e uno dall'altra). Ogni principio si usa una volta; si può lasciarne qualcuno spaiato, ma l'app avverte che andrà <b>perduto</b>. Serve almeno una coppia. <b>Nessun suggerimento</b>: l'app non dice quali coppie sono ricette. Fino a qui si può tornare indietro senza perdere le risorse lavorate.</li>
-          <li><b>Avvia il miscelatore</b>: parte il tempo di preparazione. L'esito si scopre solo alla fine.</li>
+          <li>Con almeno 3 principi nella scorta: <b>Componi i terzetti</b>. Il giocatore tocca tre principi qualsiasi per formare un terzetto, e ne forma quanti vuole. <b>Nessun suggerimento</b>: l'app non dice quali terzetti sono ricette, e avverte se restano principi inutilizzati (andranno perduti). Fino a qui si può tornare indietro senza perdere le risorse lavorate.</li>
+          <li><b>Avvia il miscelatore</b>: parte il tempo di preparazione; si vedono solo i principi, non le risorse. L'esito si scopre alla fine.</li>
         </ol>
-        <h3>Maleodorante e fallimento</h3>${outcomes[0]}
+        <h3>Maleodorante e cenere</h3>${outcomes[0]}
       </div>
       <div>
         <h3>L'esito</h3>
         <ul>
-          <li>Ogni coppia di principi è una <b>ricetta del talento scelto</b> oppure un <b>composto maleodorante</b>. Coppie uguali si sommano (×2, ×3): una miscela può dare più oggetti insieme.</li>
-          <li>Le <b>ricette speciali</b> valgono per una precisa coppia di risorse, con qualunque strumento: hanno la precedenza e danno un solo risultato.</li>
-          <li>La <b>precisione</b> si tira a fine preparazione e solo se la miscela darebbe almeno una ricetta. Se fallisce: <b>fallimento</b>, le risorse sono perse ma la combinazione era giusta, si può ritentare con nuove copie delle stesse risorse.</li>
-          <li>Il <b>maleodorante</b> non dipende dalla precisione: quella coppia di principi darà <b>sempre</b> e solo un composto maleodorante (oggetto vero, consegnato al giocatore). Per avere altro bisogna cambiare risorse o strumenti.</li>
-          <li>Più alta la <b>velocità</b>, più breve la preparazione.</li>
+          <li>Ogni terzetto è una <b>ricetta del talento scelto</b> (l'ordine non conta, i doppioni sì) oppure un <b>composto maleodorante</b>. Risultati uguali si sommano (×2, ×3): una miscela può dare più oggetti insieme.</li>
+          <li>Per ogni terzetto giusto si tira il <b>controllo</b>: se fallisce quel terzetto va <b>in cenere</b>, gli altri riescono.</li>
+          <li>La <b>precisione</b> decide quante copie di ogni principio escono da una lavorazione (${levels(c.yield).map((l) => `livello ${l}: ${yieldLabel(c.yield[l])}`).join("; ")}): più copie, meno risorse per una ricetta.</li>
+          <li>La <b>velocità</b> accorcia la preparazione; ogni terzetto oltre il primo aggiunge il ${Math.round(c.extraMixFactor * 100)}% del tempo base.</li>
+        </ul>
+        <h3>${esc(an.name)}</h3>
+        <ul>
+          <li>Il giocatore avvicina solo la risorsa (non si consuma). Dopo il tempo dell'esame vede, per ogni strumento che sa usare, <b>quali principi</b> se ne ricavano (non quante copie); gli strumenti che non conosce restano bloccati.</li>
+          <li>Il livello di analisi decide quanto dura e quali risorse può esaminare: ${levels(an.levels).map((l) => `livello ${l} ${an.levels[l].seconds} s, ${raritiesText(an.levels[l].rarities)}`).join("; ")}. Con analisi 0 il pulsante è bloccato.</li>
         </ul>
         <h3>Per i master</h3>
         <ul>
           <li>Il tablet torna da solo all'attesa dopo ${c.idleSeconds} secondi di inattività (non durante la preparazione); una preparazione in corso sopravvive al ricaricamento della pagina.</li>
-          <li>Il <b>registro</b> (pulsante in basso a destra nella schermata di attesa, password ${tag(c.logPassword)}) elenca ogni preparazione: data, giocatore, talento, risorse con il loro cartellino, esito.</li>
+          <li>Il <b>registro</b> (pulsante in basso a destra nella schermata di attesa, password ${tag(c.logPassword)}) elenca preparazioni ed esami: data, giocatore, talento, risorse con il loro cartellino, terzetti, esito.</li>
           <li>I dati stanno in <code>public/data/*.json</code>; dopo averli modificati: <code>bun run check-data</code>, poi <code>bun run manuale</code> per rigenerare questo documento.</li>
         </ul>
-        <div style="margin-top:4mm">${outcomes[1]}</div>
+        <div style="margin-top:3mm">${outcomes[1]}</div>
       </div>
     </div>`,
-  );
-
-  // schermate
-  section(
-    "schermate",
-    "Le schermate",
-    `<div class="shots">${shots
-      .map(
-        (s) =>
-          `<figure><img src="${pathToFileURL(s.file).href}"/><figcaption><b>${esc(s.title)}</b> ${s.text}</figcaption></figure>`,
-      )
-      .join("")}</div>`,
+    "dense",
   );
 
   // parametri e giocatori
   const speeds = levels(c.speedFactor);
   section(
     "parametri",
-    "Parametri e personaggi",
-    `<div class="cols">
+    "Parametri",
+    `<div class="cols3">
       <div>
         <h3>Precisione</h3>
-        <table><tr><th>Livello</th><th>Probabilità di riuscita</th></tr>
-        ${levels(c.successChance)
-          .map((l) => `<tr><td>${l}</td><td>${c.successChance[l]}%</td></tr>`)
+        <table><tr><th>Livello</th><th>Copie per principio</th></tr>
+        ${lvls.map((l) => `<tr><td>${l}</td><td>${yieldLabel(c.yield[l])}</td></tr>`).join("")}</table>
+        <h3>Controllo</h3>
+        <table><tr><th>Livello</th><th>Terzetti in cenere</th></tr>
+        ${levels(c.failChance)
+          .map((l) => `<tr><td>${l}</td><td>${c.failChance[l] ? `${c.failChance[l]}%` : "mai"}</td></tr>`)
           .join("")}</table>
       </div>
       <div>
-        <h3>Velocità: tempi di preparazione</h3>
+        <h3>${esc(an.name)}: livello di analisi</h3>
+        <table><tr><th>Livello</th><th>Durata</th><th>Risorse esaminabili</th></tr>
+        ${levels(an.levels)
+          .map((l) => `<tr><td>${l}</td><td>${an.levels[l].seconds} s</td><td>${raritiesText(an.levels[l].rarities)}</td></tr>`)
+          .join("")}</table>
+        <p class="note small" style="margin-top:2mm">Livello 0: non sa esaminare.</p>
+      </div>
+      <div>
+        <h3>Velocità: un terzetto</h3>
         <table><tr><th>Livello</th>${talentIds.map((id) => `<th>${esc(d.talents[id].name)}</th>`).join("")}</tr>
         ${speeds
           .map(
             (l) =>
               `<tr><td>${l} <small>(${speedLabel(c.speedFactor[l])})</small></td>${talentIds
-                .map(
-                  (id) =>
-                    `<td>${formatMinutes(Math.round(d.talents[id].minutes * 60 * c.speedFactor[l]))}</td>`,
-                )
+                .map((id) => `<td>${formatMinutes(Math.round(d.talents[id].minutes * 60 * c.speedFactor[l]))}</td>`)
                 .join("")}</tr>`,
           )
           .join("")}</table>
+        <p class="note small" style="margin-top:2mm">Ogni terzetto in più: +${Math.round(c.extraMixFactor * 100)}% del tempo (es. 3 terzetti = ×${1 + 2 * c.extraMixFactor}).</p>
       </div>
     </div>
-    <p class="note">Principi per rarità: ${Object.entries(c.principlesPerRarity)
-      .map(([k, v]) => `${k} ${v}`)
-      .join(
-        " · ",
-      )}. Obiettivo maleodoranti: ${c.stinkyTarget}% delle coppie di principi possibili (${talentIds.map((id) => `${esc(d.talents[id].name)} ${stats[id].pct}%`).join(", ")}).</p>
-    <h3>Personaggi</h3>
-    <table><tr><th>Nome</th><th>Cartellino</th><th>Precisione</th><th>Velocità</th><th>Talenti appresi e tempi</th><th>Incidenti</th></tr>
-    ${d.players
+    <h3>Rarità delle risorse</h3>
+    <table class="rarities"><tr><th>Rarità</th><th>Principi diversi</th><th>Esaminabile da analisi</th><th>Risorse</th></tr>
+    ${Object.entries(c.principlesPerRarity)
+      .map(([k, v]) => {
+        const lv = levels(an.levels).find((l) => an.levels[l].rarities.includes(k as never));
+        const rs = d.resources.filter((r) => r.rarity === k).map((r) => esc(r.name));
+        return `<tr><td>${rarity(k)}</td><td>${v}${k === "leggendaria" ? " <small>(uno speciale ✦)</small>" : ""}</td><td>${lv ? `livello ${lv}` : "—"}</td><td>${rs.join(", ") || "<i>nessuna</i>"}</td></tr>`;
+      })
+      .join("")}</table>
+    <p class="note" style="margin-top:3mm">Massimo ${c.maxComponents} componenti per preparazione. Terzetti maleodoranti pescando principi a caso: ${talentIds.map((id) => `${esc(d.talents[id].name)} ${stats[id].pct}%`).join(", ")}.</p>
+`,
+  );
+
+  // principi: tipi di ricetta in base al tipo dei tre principi
+  const kindOf = (ps: string[]) =>
+    ps
+      .map((p) => principle(p).type)
+      .sort()
+      .join("+");
+  const kindLabel = (key: string) => {
+    const ts = key.split("+");
+    const n = (t: string) => ts.filter((x) => x === t).length;
+    return new Set(ts).size === 1
+      ? `solo ${plural(ts[0])}`
+      : types
+          .filter((t) => n(t))
+          .map((t) => `${n(t)} ${n(t) > 1 ? plural(t) : t}`)
+          .join(" + ");
+  };
+  const kinds = [...new Set(talentIds.flatMap((id) => d.talents[id].recipes.map((r) => kindOf(r.principles))))].sort();
+  section(
+    "principi",
+    "Principi e risorse",
+    `<div class="rule"><div><b>Regola dei principi</b><ul>${types
+      .map(
+        (t) =>
+          `<li>dalle risorse <b>${plural(t)}</b>: ${d.principles
+            .filter((p) => p.type === t && !p.unique)
+            .map((p) => pchip(p.id))
+            .join("")}</li>`,
+      )
+      .join("")}<li>le <b>leggendarie</b>: 3 principi, di cui uno <b>speciale</b> <span class="pc x"></span> (dell'altro tipo, o l'unico del proprio)</li><li><b>principi unici</b>: ${types.map((t) => `${d.principles.filter((p) => p.type === t && p.unique).map((p) => pchip(p.id)).join("")} <small>(${plural(t)})</small>`).join(" ")}, solo dalle leggendarie e con un solo strumento: servono per le ricette uniche</li></ul></div>
+      <div><b>Quindi il tipo di ricetta dice quali risorse servono</b>
+      <table class="kinds"><tr><th>Principi della ricetta</th>${talentIds.map((id) => `<th>${esc(d.talents[id].name)}</th>`).join("")}</tr>
+      ${kinds
+        .map(
+          (k) =>
+            `<tr><td>${esc(kindLabel(k))}</td>${talentIds.map((id) => `<td>${d.talents[id].recipes.filter((r) => kindOf(r.principles) === k).length}</td>`).join("")}</tr>`,
+        )
+        .join("")}</table></div></div>
+    <h3>Matrice risorse × strumenti <small style="font-family:Manrope;text-transform:none">· principi che ogni strumento ricava da ogni risorsa; ✦ principio speciale delle leggendarie</small></h3>
+    <table class="matrix-rt"><tr><th>Risorsa</th>${d.tools
+      .map((t) => `<th><img src="${img(t.image)}"/>${esc(t.name)}</th>`)
+      .join("")}</tr>
+    ${d.resources
       .map(
         (
-          p,
-        ) => `<tr><td><b>${esc(p.name)}</b> <small>${esc(p.id)}</small></td><td>${tag(p.nfc)}</td>
-        <td>${p.precision} <small>(${c.successChance[p.precision] ?? "?"}%)</small></td>
-        <td>${p.speed} <small>(${speedLabel(c.speedFactor[p.speed] ?? 1)})</small></td>
-        <td>${p.talents.map((t) => `${talentChip(t)} ${formatMinutes(brewingSeconds(d, p, t))}`).join(" &nbsp; ")}</td>
-        <td>${p.accidents ? `<small>sì</small>` : `<b>esonerato</b>`}</td></tr>`,
+          r,
+        ) => `<tr><td class="res"><img src="${img(r.image)}"/><span><b>${esc(r.name)}</b> ${rarity(r.rarity)} <span class="chip" style="--c:${r.type === types[0] ? "#3f8a3a" : "#9a5a2a"}">${esc(r.type)}</span></span></td>
+      ${d.tools
+        .map((t) => {
+          const ps = r.principles[t.id] ?? [];
+          return `<td>${ps.length ? ps.map((x) => rchip(r, x)).join("") : `<span class="lost">nulla: risorsa persa</span>`}</td>`;
+        })
+        .join("")}</tr>`,
       )
       .join("")}</table>`,
   );
+
+  // ricette: un capitolo (una pagina) per talento
+  for (const id of talentIds) {
+    const t = d.talents[id];
+    const who = d.players.filter((p) => p.talents.includes(id)).map((p) => esc(p.name));
+    section(
+      `talento-${id}`,
+      `Talento: ${t.name}`,
+      `<div class="talent-head" style="--c:${t.color ?? "#a67c2d"}"><img class="dark" src="${img(t.image)}"/><div>
+        <p class="big">${esc(t.description).replace(/\n/g, " ")}</p>
+        <p>Un terzetto: ${levels(c.speedFactor)
+          .map((l) => `${formatMinutes(Math.round(t.minutes * 60 * c.speedFactor[l]))} <small>(velocità ${l})</small>`)
+          .join(" · ")} · +${Math.round(c.extraMixFactor * 100)}% per ogni terzetto in più</p>
+        <p class="small">${t.recipes.length} ricette · l'ordine dei principi non conta, i doppioni sì · lo conoscono: ${who.join(", ") || "<i>nessuno</i>"}</p>
+      </div></div>
+      <table class="recipes"><colgroup><col style="width:8mm"><col style="width:12mm"><col style="width:70mm"><col style="width:62mm"><col></colgroup><tr><th>#</th><th></th><th>Principi</th><th>Risultato</th><th>Effetto</th></tr>
+      ${t.recipes
+        .map((r, i) => {
+          const uniq = r.principles.some(isUnique);
+          return `<tr${uniq ? ' class="uniq"' : ""}><td class="num">${i + 1}</td><td><img class="rimg dark" src="${img(r.image ?? t.image)}"/></td><td class="nowrap">${r.principles.map((x) => pchip(x, undefined, isUnique(x) ? "x" : "")).join("+ ")}</td><td><b>${esc(r.name)}</b>${uniq ? `<br><span class="tag-u">✦ ricetta unica</span>` : ""}</td><td>${esc(r.description.replace(/^Ricetta unica\.\s*/, ""))}</td></tr>`;
+        })
+        .join("")}</table>`,
+    );
+  }
 
   // incidenti
   const A = d.accidents;
@@ -383,7 +350,7 @@ function html(shots: { file: string; title: string; text: string }[]) {
       <div>
         <h3>Come funzionano</h3>
         <ul>
-          <li>Ogni personaggio ha un <b>contatore</b> delle preparazioni portate a termine (riuscite, maleodoranti o fallite; non quelle annullate).</li>
+          <li>Ogni personaggio ha un <b>contatore</b> delle preparazioni portate a termine (qualunque esito; non quelle annullate né gli esami).</li>
           <li>Quando il contatore raggiunge una <b>soglia estratta a caso tra ${A.minBrews} e ${A.maxBrews}</b>, a fine preparazione e <b>prima dei risultati</b> compare un incidente. Poi il contatore riparte da zero con una nuova soglia casuale.</li>
           <li>L'incidente è estratto a caso tra i ${A.list.length} disponibili e <b>non è mai uguale all'ultimo</b> subito dallo stesso personaggio: due giocatori alla stessa preparazione non vedono per forza lo stesso effetto, né lo vedono allo stesso momento.</li>
           <li>Il giocatore legge l'incidente e preme <b>Vedi risultati</b>: prende nota dei risultati e poi <b>subisce la chiamata</b>.</li>
@@ -407,203 +374,8 @@ function html(shots: { file: string; title: string; text: string }[]) {
     <h3>Gli incidenti</h3>
     <table class="accidents"><colgroup><col style="width:48mm"><col><col style="width:62mm"></colgroup>
     <tr><th>Incidente</th><th>Cosa legge il giocatore</th><th>Chiamata</th></tr>
-    ${A.list.map((x) => `<tr><td><b>${esc(x.title)}</b> <small>${esc(x.id)}</small></td><td>${esc(x.text)}</td><td class="call">${esc(x.call)}</td></tr>`).join("")}</table>`,
+    ${A.list.map((x) => `<tr><td><b>${esc(x.title)}</b></td><td>${esc(x.text)}</td><td class="call">${esc(x.call)}</td></tr>`).join("")}</table>`,
   );
-
-  // strumenti
-  section(
-    "strumenti",
-    "Strumenti",
-    `<div class="tools">${d.tools
-      .map((t) => {
-        const none = empty.filter((e) => e.tool.id === t.id);
-        return `<div class="card tool" style="--c:${t.color}"><img src="${img(t.image)}"/>
-        <h2>${esc(t.name)}</h2><p class="verb">${esc(t.verb)} · durante la lavorazione: “${esc(t.working)}…”</p>
-        <p>Cartellino ${t.nfc.map(tag).join(" ")}</p>
-        <p class="small">${none.length ? `Non ricava nulla da: <b>${none.map((e) => esc(e.r.name)).join(", ")}</b>` : "Ricava principi da tutte le risorse."}</p></div>`;
-      })
-      .join("")}</div>`,
-  );
-
-  // principi: tipi di ricetta in base al tipo dei due principi
-  const kindOf = (ps: string[]) =>
-    ps
-      .map((p) => principle(p).type)
-      .sort()
-      .join("+");
-  const kinds = types
-    .flatMap((a, i) => types.slice(i).map((b) => [a, b]))
-    .map(([a, b]) => ({
-      key: [a, b].sort().join("+"),
-      label:
-        a === b
-          ? `${esc(plural(a))} + ${esc(plural(a))}: due risorse ${esc(plural(a))}`
-          : `mista: una risorsa ${esc(a)} e una ${esc(b)}`,
-    }));
-  section(
-    "principi",
-    "Principi",
-    `<div class="rule"><div><b>Regola dei principi</b><ul>${types
-      .map(
-        (t) =>
-          `<li>dalle risorse <b>${plural(t)}</b>: ${d.principles
-            .filter((p) => p.type === t)
-            .map((p) => pchip(p.id))
-            .join("")}</li>`,
-      )
-      .join("")}<li>le <b>leggendarie</b> fanno eccezione e possono dare anche principi dell'altro tipo (<span class="pc x"></span> nelle tabelle)</li></ul></div>
-      <div><b>Quindi il tipo di ricetta dice quali risorse servono</b>
-      <table class="kinds"><tr><th>Ricetta</th>${talentIds.map((id) => `<th>${esc(d.talents[id].name)}</th>`).join("")}</tr>
-      ${kinds
-        .map(
-          (k) =>
-            `<tr><td>${k.label}</td>${talentIds.map((id) => `<td>${d.talents[id].recipes.filter((r) => kindOf(r.principles) === k.key).length}</td>`).join("")}</tr>`,
-        )
-        .join("")}</table></div></div>
-    <p class="note">Da quali lavorazioni (risorsa + strumento) si ottiene ogni principio; ×2 o ×3 se la stessa lavorazione lo dà più volte, ✦ se viene da una leggendaria di un altro tipo. Per una ricetta X + Y servono un componente che dia X e uno che dia Y.</p>
-    <table class="sources"><tr><th>Principio</th><th>Si ottiene da</th></tr>
-    ${types
-      .map(
-        (t) =>
-          `<tr class="group"><td colspan="2">Dalle risorse ${plural(t)}</td></tr>` +
-          d.principles
-            .filter((p) => p.type === t)
-            .map((p) => {
-              const src = comps.flatMap((cp) => {
-                const n = count(cp.ps, p.id);
-                return n ? [`${crosses(cp.r, p.id) ? "✦ " : ""}${compName(cp)}${n > 1 ? ` <b>×${n}</b>` : ""}`] : [];
-              });
-              return `<tr><td class="nowrap">${pchip(p.id)}</td><td>${src.length ? src.join(" · ") : "<i>da nessuna lavorazione</i>"}</td></tr>`;
-            })
-            .join(""),
-      )
-      .join("")}</table>`,
-  );
-
-  // matrice risorse × strumenti
-  section(
-    "matrice",
-    "Matrice risorse × strumenti",
-    `<table class="matrix-rt"><tr><th>Risorsa</th>${d.tools
-      .map((t) => `<th><img src="${img(t.image)}"/>${esc(t.name)}</th>`)
-      .join("")}</tr>
-    ${d.resources
-      .map(
-        (
-          r,
-        ) => `<tr><td class="res"><img src="${img(r.image)}"/><span><b>${esc(r.name)}</b><br>${rarity(r.rarity)} <small>${r.nfc.map(esc).join(", ")}</small></span></td>
-      ${d.tools
-        .map((t) => {
-          const ps = r.principles[t.id] ?? [];
-          return `<td>${ps.length ? ps.map((x) => rchip(r, x)).join("") : `<span class="lost">nulla: risorsa persa</span>`}</td>`;
-        })
-        .join("")}</tr>`,
-      )
-      .join("")}</table>`,
-  );
-
-  // schede risorse, una sezione per tipo (vegetali, animali, …)
-  const resCard = (r: (typeof d.resources)[number]) => {
-        const sp = talentIds.flatMap((id) =>
-          (d.talents[id].specials ?? [])
-            .filter((s) => s.resources.includes(r.id))
-            .map(
-              (s) =>
-                `${esc(s.name)} <small>(${esc(d.talents[id].name)})</small>`,
-            ),
-        );
-        return `<div class="card res-card" style="--c:${RARITY[r.rarity] ?? "#888"}"><img src="${img(r.image)}"/><div>
-        <h2>${esc(r.name)}</h2><p>${rarity(r.rarity)} <span class="chip" style="--c:#7a6e5e">${esc(r.type)}</span> ${r.nfc.map(tag).join(" ")}</p>
-        <p class="small desc">${esc(r.description)}</p>
-        ${d.tools
-          .map((t) => {
-            const ps = r.principles[t.id] ?? [];
-            return `<div class="line"><img src="${img(t.image)}"/><span class="tn">${esc(t.name)}</span>${ps.length ? ps.map((x) => rchip(r, x)).join("") : `<span class="lost">nulla</span>`}</div>`;
-          })
-          .join("")}
-        ${sp.length ? `<p class="small"><b>Ricette speciali:</b> ${sp.join(", ")}</p>` : ""}
-      </div></div>`;
-  };
-  for (const type of types)
-    section(
-      `risorse-${type}`,
-      `Risorse ${plural(type)}`,
-      chunks(d.resources.filter((r) => r.type === type).map(resCard), 6)
-        .map((cards) => `<div class="resources">${cards.join("")}</div>`)
-        .join(""),
-    );
-
-  // talenti
-  for (const id of talentIds) {
-    const t = d.talents[id];
-    const st = stats[id];
-    const ps = d.principles.map((p) => p.id);
-    const cell = (a: string, b: string) => {
-      const i = t.recipes.findIndex(
-        (r) =>
-          (r.principles[0] === a && r.principles[1] === b) ||
-          (r.principles[0] === b && r.principles[1] === a),
-      );
-      return i < 0
-        ? `<td class="stinky">maleodorante</td>`
-        : `<td class="hit"><b>${i + 1}</b> ${esc(t.recipes[i].name)}</td>`;
-    };
-    const res = (
-      o: { name: string; description: string; image?: string },
-      n: string,
-      how: string,
-      use: string,
-    ) =>
-      `<tr><td class="num">${n}</td><td><img class="rimg dark" src="${img(o.image ?? t.image)}"/></td><td>${how}</td>
-      <td><b>${esc(o.name)}</b><br><span class="small">${esc(o.description)}</span></td>
-      <td class="small">${use}</td></tr>`;
-    const how = (u?: { n: number; ex: string[] }) =>
-      u
-        ? `<b>${u.n} ${u.n === 1 ? "combinazione" : "combinazioni"}</b>, ad es.:<br>${u.ex.join("<br>")}`
-        : "<b class='warn'>nessuna combinazione la produce</b>";
-    section(
-      `talento-${id}`,
-      `Talento: ${t.name}`,
-      `<div class="talent-head" style="--c:${t.color ?? "#a67c2d"}"><img class="dark" src="${img(t.image)}"/><div>
-        <p class="big">${esc(t.description).replace(/\n/g, " ")}</p>
-        <p>Preparazione base ${t.minutes} min · ${t.recipes.length} ricette · ${(t.specials ?? []).length} speciali · maleodoranti ${st.pct}% delle coppie (obiettivo ${c.stinkyTarget}%)</p>
-        <p>Lo conoscono: ${
-          d.players
-            .filter((p) => p.talents.includes(id))
-            .map((p) => esc(p.name))
-            .join(", ") || "<i>nessuno</i>"
-        }</p>
-      </div></div>
-      <h3>Matrice dei principi</h3>
-      <table class="matrix" style="--c:${t.color ?? "#a67c2d"}"><tr><th></th>${ps.map((p) => `<th>${pchip(p)}</th>`).join("")}</tr>
-      ${ps
-        .map(
-          (a, i) =>
-            `<tr><th>${pchip(a)}</th>${ps.map((b, j) => (j < i ? `<td class="mirror"></td>` : cell(a, b))).join("")}</tr>`,
-        )
-        .join("")}</table>
-      <h3 class="pb">Ricette</h3>
-      <table class="recipes"><colgroup><col style="width:7mm"><col style="width:14mm"><col style="width:42mm"><col style="width:85mm"><col></colgroup><tr><th>#</th><th></th><th>Principi</th><th>Risultato</th><th>Come ottenerla (componenti da abbinare)</th></tr>
-      ${t.recipes.map((r, i) => res(r, String(i + 1), r.principles.map((x) => pchip(x)).join(" + "), how(st.uses.get(r.name)))).join("")}
-      ${(t.specials ?? [])
-        .map((s) =>
-          res(
-            s,
-            "★",
-            s.resources
-              .map((rid) => {
-                const r = d.resources.find((x) => x.id === rid);
-                return r
-                  ? `<span class="pc"><img class="mini" src="${img(r.image)}"/>${esc(r.name)}</span>`
-                  : esc(rid);
-              })
-              .join(" + "),
-            "<b>Ricetta speciale</b>: quelle due risorse insieme, lavorate con qualunque strumento che ne ricavi principi. Ha la precedenza sulle ricette normali e dà 1 risultato.",
-          ),
-        )
-        .join("")}</table>`,
-    );
-  }
 
   const tocHtml = toc
     .map(([id, title]) => `<li><a href="#${id}">${esc(title)}</a></li>`)
@@ -625,10 +397,15 @@ a{color:inherit}
 .cover img{width:80mm;height:80mm}
 .cover h1{color:#e6b85c;border:0;font-size:30pt;margin:0;padding:0}
 .cover p{margin:0;color:#c9bfd6}
+.cover .author{font-size:11pt;color:#f3e7cf;line-height:1.5}.cover .author small{font-size:8.5pt;color:#c9bfd6}.cover a{color:#e6b85c;text-decoration:none}
+
 .cover .warn{color:#ff8a8a;font-weight:800;letter-spacing:.15em;text-transform:uppercase;font-size:9pt;border:1pt solid #ff8a8a;border-radius:99px;padding:1.5mm 5mm}
-.toc{margin-top:4mm;columns:2;text-align:left;color:#e6dcef}
-.toc li{margin:1mm 0}
+.toc{margin-top:4mm;columns:2;column-gap:12mm;text-align:left;color:#e6dcef}
+.toc li{margin:1mm 0;white-space:nowrap}
+.dense{font-size:8.4pt}.dense li{margin-bottom:1mm}.dense h3{margin:3mm 0 1.5mm}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:8mm}
+.cols3{display:grid;grid-template-columns:1fr 1.2fr 1.3fr;gap:7mm}
+img.ti{width:6.5mm;height:6.5mm;vertical-align:middle}img.ti.off{opacity:.18;filter:grayscale(1)}
 ol,ul{margin:0;padding-left:5mm}li{margin-bottom:1.5mm}
 table{border-collapse:collapse;width:100%}
 th,td{border:.5pt solid #d8cfbf;padding:1.2mm 2mm;text-align:left;vertical-align:middle}
@@ -649,15 +426,12 @@ code{font:700 8pt ui-monospace,Menlo,monospace;background:#efe6d4;border-radius:
 .rule ul{margin:1mm 0 0;padding-left:4mm}.rule li{margin:.5mm 0}
 .rule table.kinds{margin-top:1mm;border-collapse:collapse;font-size:8.5pt;width:auto}
 .rule table.kinds th,.rule table.kinds td{padding:.8mm 4mm;border-bottom:.2mm solid #e6d6b0;text-align:left}
+.rule table.kinds th,.rule table.kinds td{white-space:nowrap}
 .rule table.kinds td+td,.rule table.kinds th+th{text-align:center}
 table.sources td{padding:1mm 2.5mm;font-size:8.5pt;line-height:1.35}
 table.sources tr.group td{background:#f1e8d6;font-weight:700;font-size:8.5pt;letter-spacing:.03em;padding:.8mm 2.5mm}
 .lost{color:#b8323f;font-weight:800;font-size:8pt}
 .warn{color:#b8323f}
-.shots{display:grid;grid-template-columns:1fr 1fr;gap:3mm 6mm;width:246mm;margin:0 auto}
-.shots figure{margin:0;break-inside:avoid}
-.shots img{width:100%;border-radius:2mm;border:.5pt solid #333;display:block}
-.shots figcaption{font-size:8pt;line-height:1.3;margin-top:1mm;height:9mm}
 .card{border:.6pt solid #d8cfbf;border-top:2.5pt solid var(--c);border-radius:2mm;padding:4mm;break-inside:avoid;background:#fffdf8}
 .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}
 .tool{text-align:center}.tool img{width:45mm;height:45mm}.tool h2{color:var(--c);filter:brightness(.7)}
@@ -670,13 +444,13 @@ table.sources tr.group td{background:#f1e8d6;font-weight:700;font-size:8.5pt;let
 .desc{font-style:italic}
 .line{display:flex;align-items:center;flex-wrap:nowrap;gap:.5mm;margin:.6mm 0;font-size:8pt}
 .line img{width:5.5mm;height:5.5mm}.res-card .line img{width:4.5mm;height:4.5mm}.line .tn{width:25mm;flex:none;font-size:7.5pt;color:#6b6375}
-.matrix-rt th img{width:10mm;height:10mm;vertical-align:middle;margin-right:1.5mm}
-.matrix-rt td.res{display:flex;align-items:center;gap:2mm;border:0;border-bottom:.5pt solid #d8cfbf}
-.matrix-rt td.res img{width:9mm;height:9mm}
-.matrix-rt td{padding:.4mm 2mm}
+.matrix-rt th img{width:7mm;height:7mm;vertical-align:middle;margin-right:1.5mm}
+.matrix-rt td.res{white-space:nowrap}.matrix-rt td.res img{vertical-align:middle;margin-right:1.5mm}.matrix-rt td{font-size:8.2pt}.matrix-rt .chip{font-size:6.3pt}
+.matrix-rt td.res img{width:6.5mm;height:6.5mm}.matrix-rt th{padding:.6mm 2mm}
+.matrix-rt td{padding:.3mm 1.5mm}
 .matrix-rt td.res span{line-height:1.15}
 .talent-head{display:flex;gap:6mm;align-items:center;border-left:3pt solid var(--c);padding-left:5mm}
-.talent-head img{width:32mm;height:32mm}.talent-head p{margin:0 0 1.5mm}.big{font-size:12pt;font-style:italic}
+.talent-head img{width:22mm;height:22mm}.talent-head p{margin:0 0 1.5mm}.big{font-size:12pt;font-style:italic}
 .matrix{table-layout:fixed;font-size:7.5pt}
 .matrix th{text-transform:none;letter-spacing:0;font-size:7.5pt;padding:1mm}
 .matrix td{height:12.5mm;padding:1mm 1.3mm;line-height:1.2}
@@ -686,9 +460,9 @@ table.sources tr.group td{background:#f1e8d6;font-weight:700;font-size:8.5pt;let
 .matrix td.mirror{background:repeating-linear-gradient(45deg,#faf7f0,#faf7f0 2mm,#f1ece2 2mm,#f1ece2 4mm)}
 .pb{break-before:page}
 .accidents .call{font-family:Cinzel,serif;font-weight:700;color:#c25a12;font-size:9.5pt}
-.recipes td{font-size:8.5pt}
+.recipes{margin-top:4mm}.recipes td{font-size:8.6pt;padding:.7mm 2mm;line-height:1.3}.recipes tr.uniq td{background:#fff3d6}.tag-u{font-size:6.8pt;font-weight:800;color:#c98a12;letter-spacing:.05em;text-transform:uppercase}.recipes td.small{font-size:7.3pt}.recipes .pc{margin-right:.6mm}
 .recipes .num{text-align:center;font-weight:800;width:7mm}
-.rimg{width:12mm;height:12mm;display:block;padding:.6mm}
+.rimg{width:8.5mm;height:8.5mm;display:block;padding:.6mm}
 /* immagini dei risultati: scontornate da sfondo scuro, le parti scure sono semitrasparenti; come nell'app vanno su fondo scuro */
 .dark{background:radial-gradient(circle at 50% 45%,#3a2a4d,#141019 72%);border-radius:2.5mm;padding:1.5mm}
 .mini{width:6mm;height:6mm}
@@ -697,6 +471,7 @@ table.sources tr.group td{background:#f1e8d6;font-weight:700;font-size:8.5pt;let
 </style></head><body>
 <div class="cover"><img src="${img("images/app/logo.png")}"/><h1>Laboratorio Alchemico</h1><p style="font-size:14pt">Manuale per i master</p>
 <span class="warn">Riservato ai master: contiene tutte le ricette</span>
+<p class="author">Ideato e sviluppato da <b>Alberto Fardin</b><br><small>Senior Software Engineer &amp; Creative Director · <a href="https://www.albertofardin.it/">www.albertofardin.it</a></small></p>
 <p>Generato il ${today} dai dati in <code style="background:#2a1f3a;color:#e6dcef">public/data/</code></p>
 <ol class="toc">${tocHtml}</ol></div>
 ${sections.join("\n")}
@@ -798,310 +573,11 @@ async function chrome() {
   };
 }
 
-// ── screenshot dell'app ───────────────────────────────────────────────────────
-async function screenshots(tmp: string) {
-  if (!existsSync(join(ROOT, "dist/index.html")))
-    throw new Error(
-      "dist/ mancante: usa `bun run manuale` (fa prima la build)",
-    );
-  const server: Subprocess = spawn(
-    ["bunx", "vite", "preview", "--port", String(PORT), "--strictPort"],
-    { cwd: ROOT, stdout: "ignore", stderr: "ignore" },
-  );
-  const URL = `http://localhost:${PORT}/`;
-  for (let i = 0; i < 100; i++) {
-    if (
-      await fetch(URL).then(
-        (r) => r.ok,
-        () => false,
-      )
-    )
-      break;
-    await sleep(150);
-  }
-  const b = await chrome().catch((e) => {
-    server.kill(); // niente processi orfani se Chrome non parte
-    throw e;
-  });
-  const shots: { file: string; title: string; text: string }[] = [];
-  try {
-    await b.send("Emulation.setDeviceMetricsOverride", {
-      width: 1280,
-      height: 800,
-      deviceScaleFactor: 1.5,
-      mobile: false,
-    });
-    // pagina pulita con localStorage preparato (preparazione/risultato in corso, registro)
-    const fresh = async (storage: Record<string, unknown> = {}) => {
-      // su un file statico della stessa origine: l'app non gira e non riscrive lo stato
-      await b.goto(`${URL}data/config.json`);
-      await b.eval(
-        `localStorage.clear(); ${Object.entries(storage)
-          .map(
-            ([k, v]) =>
-              `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(JSON.stringify(v))});`,
-          )
-          .join("")}`,
-      );
-      await b.goto(URL);
-      await sleep(900);
-    };
-    const scan = (t: string) =>
-      b.eval(
-        `[...${JSON.stringify(t)}, "Enter"].forEach(key => window.dispatchEvent(new KeyboardEvent("keydown", { key })))`,
-      );
-    const click = async (text: string) => {
-      if (
-        !(await b.eval(
-          `(() => { const x = [...document.querySelectorAll("button")].find(b => b.textContent.includes(${JSON.stringify(text)})); x?.click(); return !!x })()`,
-        ))
-      )
-        throw new Error(`pulsante "${text}" non trovato`);
-    };
-    const shot = async (title: string, text: string) => {
-      const file = join(tmp, `shot-${shots.length}.jpg`);
-      const { data } = await b.send("Page.captureScreenshot", {
-        format: "jpeg",
-        quality: 85,
-      });
-      writeFileSync(file, Buffer.from(data, "base64"));
-      shots.push({ file, title, text });
-      process.stdout.write(".");
-    };
-
-    // scelte fatte sui dati, così gli esempi restano validi quando cambiano i JSON
-    const byTalents = [...d.players].sort((a, b) => b.talents.length - a.talents.length);
-    const full = byTalents[0]; // più talenti appresi: tutti i pulsanti attivi
-    // meno talenti: mostra quelli bloccati, ed è il personaggio usato per il resto del giro
-    const player = byTalents[byTalents.length - 1];
-    const talent = player.talents[0];
-    const T = d.talents[talent];
-    const diff = realPairs.filter(([a, b]) => a.r.id !== b.r.id);
-    const score = (items: ResultItem[]) =>
-      items.reduce((s, i) => s + (i.type === "success" ? 10 * i.qty : 1), 0) +
-      items.length * 2;
-    const best = [...diff].sort(
-      (x, y) =>
-        score(outcome(talent, y).items) - score(outcome(talent, x).items),
-    )[0];
-    const stinkyPair = diff
-      .filter((p) => outcome(talent, p).type === "stinky")
-      .sort(
-        (x, y) =>
-          outcome(talent, y).items[0].qty - outcome(talent, x).items[0].qty,
-      )[0];
-    const wasted = empty.find(
-      (e) => e.r.id !== best[0].r.id && e.r.id !== best[1].r.id,
-    );
-
-    await fresh();
-    await shot(
-      "Attesa.",
-      "Schermata di riposo: il giocatore avvicina il cartellino personaggio. In basso a destra il pulsante del registro (riservato ai master).",
-    );
-    await scan(full.nfc);
-    await sleep(1400);
-    await shot(
-      "Scelta del talento.",
-      `${esc(full.name)} conosce ${full.talents.length === talentIds.length ? "tutti i talenti" : `${full.talents.length} talenti`}: per ognuno il tempo di preparazione del personaggio. In alto precisione e velocità.`,
-    );
-    if (player.id !== full.id) {
-      await fresh();
-      await scan(player.nfc);
-      await sleep(1400);
-      await shot(
-        "Talenti non appresi.",
-        `${esc(player.name)}: i talenti che il personaggio non ha appreso restano visibili ma grigi e bloccati, per spingere a far crescere il personaggio.`,
-      );
-    }
-    await click(T.name);
-    await sleep(1000);
-    await shot(
-      "Laboratorio.",
-      "Due componenti da preparare: per ognuno prima lo strumento, poi la risorsa.",
-    );
-    if (wasted) {
-      await scan(wasted.tool.nfc[0]);
-      await sleep(300);
-      await scan(wasted.r.nfc[0]);
-      await sleep(1500);
-      await shot(
-        "Lavorazione.",
-        `${esc(wasted.tool.name)} + ${esc(wasted.r.name)}: lo strumento lavora per ${WORK_MS / 1000} secondi.`,
-      );
-      await sleep(WORK_MS);
-      await shot(
-        "Non ne ricava nulla.",
-        "Questa combinazione strumento + risorsa non dà principi: la risorsa è persa (“sprecata” nel registro) e il riquadro si riapre per riprovare.",
-      );
-    }
-    for (const c of best) {
-      await scan(c.tool.nfc[0]);
-      await sleep(300);
-      await scan(c.r.nfc[0]);
-      await sleep(WORK_MS + 600);
-    }
-    await sleep(1200);
-    await shot(
-      "Componenti pronti.",
-      "Entrambi i componenti hanno dato i loro principi: il giocatore passa all'abbinamento. Può ancora tornare indietro senza perdere nulla.",
-    );
-    await click("Abbina i principi");
-    await sleep(900);
-    const bp = bestPairing(talent, best).m;
-    const pairUp = async ([i, j]: [number, number]) => {
-      for (const [side, k] of [
-        [0, i],
-        [1, j],
-      ])
-        await b.eval(
-          `document.querySelector('button[data-side="${side}"][data-i="${k}"]').click()`,
-        );
-      await sleep(400);
-    };
-    await pairUp(bp[0]);
-    await sleep(500);
-    await shot(
-      "Abbinamento dei principi.",
-      "Il giocatore tocca un principio a sinistra e uno a destra per unirli (qui una coppia formata). L'app non suggerisce nulla e avverte se restano principi spaiati, che andranno perduti.",
-    );
-    for (const pr of bp.slice(1)) await pairUp(pr);
-    await click("Avvia il miscelatore");
-    await sleep(2500);
-    await shot(
-      "Preparazione.",
-      "Il tempo scorre; precisione e velocità del personaggio sono visibili. L'esito si decide solo alla fine.",
-    );
-
-    const result = (type: string, items: ResultItem[]) => ({
-      "crafting-in-progress": { s: "result", talent, type, items },
-    });
-    const ok = outcome(talent, best);
-    await fresh(result(ok.type, ok.items));
-    await sleep(800);
-    await shot(
-      "Risultato.",
-      `${esc(best[0].r.name)} + ${esc(best[1].r.name)}: ogni coppia di principi dà un oggetto, le uguali si sommano (×N). Le coppie senza ricetta darebbero composti maleodoranti, con l'avviso che lo saranno sempre.`,
-    );
-    if (stinkyPair) {
-      const s = outcome(talent, stinkyPair);
-      await fresh(result(s.type, s.items));
-      await sleep(800);
-      await shot(
-        "Solo maleodorante.",
-        "Nessuna coppia ha una ricetta: la precisione non conta, la combinazione darà sempre questo.",
-      );
-    }
-    await fresh(
-      result("failure", [
-        { type: "failure", outcome: d.config.failure, qty: 1 },
-      ]),
-    );
-    await sleep(800);
-    await shot(
-      "Fallimento.",
-      "Tiro di precisione fallito su una miscela buona: risorse perse, ma si può ritentare con nuove copie delle stesse risorse.",
-    );
-    const acc = d.accidents.list[0];
-    if (acc) {
-      await fresh({
-        "crafting-in-progress": {
-          s: "result",
-          talent,
-          type: ok.type,
-          items: ok.items,
-          accident: acc,
-        },
-      });
-      await sleep(1200);
-      await shot(
-        "Incidente di laboratorio.",
-        `Ogni ${d.accidents.minBrews}–${d.accidents.maxBrews} preparazioni (a caso) compare prima dei risultati; con “Vedi risultati” si passa al risultato normale.`,
-      );
-    }
-
-    // registro con qualche voce d'esempio
-    const now = Date.now();
-    const entry = (
-      i: number,
-      p: Player,
-      t: string,
-      pr: [Comp, Comp],
-      o: string,
-      res: string | null,
-    ) => ({
-      date: new Date(now - (6 - i) * 37 * 60000).toISOString(),
-      player: { id: p.id, name: p.name },
-      talent: t,
-      resources: pr.map((c) => ({
-        id: c.r.id,
-        name: c.r.name,
-        tag: c.r.nfc[0],
-        tool: c.tool.id,
-        principles: c.ps,
-      })),
-      precision: p.precision,
-      speed: p.speed,
-      durationSeconds: o === "cancelled" ? 95 : brewingSeconds(d, p, t),
-      outcome: o,
-      result: res,
-      pairs: bestPairing(t, pr).m.map(([x, y]) => [pr[0].ps[x], pr[1].ps[y]]),
-    });
-    const ex = (t: string, p: [Comp, Comp]) => {
-      const r = outcome(t, p);
-      return [
-        r.type,
-        r.items
-          .map((i) =>
-            i.qty > 1 ? `${i.outcome.name} ×${i.qty}` : i.outcome.name,
-          )
-          .join(" + "),
-      ] as const;
-    };
-    const log = d.players.flatMap((p, i) => {
-      const t = p.talents[0];
-      const pr = diff[(i * 7) % diff.length];
-      const [o, r] = ex(t, pr);
-      const acc = d.accidents.list[i % Math.max(d.accidents.list.length, 1)];
-      return [
-        {
-          ...entry(i * 2, p, t, pr, o, r),
-          ...(i === 1 &&
-            acc && {
-              accident: { id: acc.id, title: acc.title, call: acc.call },
-            }),
-        },
-        entry(i * 2 + 1, p, t, best, i ? "failure" : "cancelled", null),
-      ];
-    });
-    await fresh({ "crafting-log": log });
-    await click("Registro");
-    await sleep(500);
-    await b.eval(
-      `(() => { const i = document.querySelector("input[type=password]"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, ${JSON.stringify(d.config.logPassword)}); i.dispatchEvent(new Event("input", { bubbles: true })); })()`,
-    );
-    await sleep(200);
-    await click("Apri");
-    await sleep(1000);
-    await shot(
-      "Registro.",
-      `Pulsante “Registro” nella schermata di attesa, parola d'accesso ${tag(d.config.logPassword)}. Ogni preparazione con esito; si può scaricare come file. (Voci d'esempio.)`,
-    );
-  } finally {
-    b.close();
-    server.kill();
-  }
-  return shots;
-}
-
 // ── main ─────────────────────────────────────────────────────────────────────
 const tmp = mkdtempSync(join(tmpdir(), "manuale-"));
 try {
-  process.stdout.write("Screenshot dell'app ");
-  const shots = await screenshots(tmp);
-  console.log(` ${shots.length}`);
   const page = join(tmp, "manuale.html");
-  writeFileSync(page, html(shots));
+  writeFileSync(page, html());
   const b = await chrome();
   try {
     await b.goto(pathToFileURL(page).href);

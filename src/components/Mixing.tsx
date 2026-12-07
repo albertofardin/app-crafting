@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 
 // Animazione della preparazione: particelle nei colori dei principi.
 // Ogni 5 secondi cambia movimento, a caso e sempre diverso dal precedente:
@@ -51,9 +51,10 @@ interface Props {
   right: string[]; // colori dei principi del secondo
   progress: number; // 0-1
   className?: string;
+  style?: CSSProperties;
 }
 
-const Mixing = ({ left, right, progress, className }: Props) => {
+const Mixing = ({ left, right, progress, className, style }: Props) => {
   const ref = useRef<HTMLCanvasElement>(null);
   const prog = useRef(progress);
   prog.current = progress;
@@ -168,7 +169,7 @@ const Mixing = ({ left, right, progress, className }: Props) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  return <canvas ref={ref} className={className} />;
+  return <canvas ref={ref} className={className} style={style} />;
 };
 
 export default Mixing;

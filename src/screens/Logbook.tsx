@@ -10,9 +10,10 @@ type LogOutcome = LogEntry["outcome"];
 const OUTCOMES: Record<LogOutcome, { label: string; entry: string; cls: string }> = {
   success: { label: "Riuscite", entry: "Riuscita", cls: "text-succ border-succ/60" },
   stinky: { label: "Maleodoranti", entry: "Maleodorante", cls: "text-toxic border-toxic/60" },
-  failure: { label: "Fallite", entry: "Fallita", cls: "text-fail border-fail/60" },
+  failure: { label: "In cenere", entry: "In cenere", cls: "text-fail border-fail/60" },
   cancelled: { label: "Annullate", entry: "Annullata", cls: "text-muted border-border" },
   wasted: { label: "Sprecate", entry: "Risorsa sprecata", cls: "text-fail/80 border-fail/40" },
+  analysis: { label: "Analisi", entry: "Analisi", cls: "text-[#5fd8c4] border-[#5fd8c4]/60" },
 };
 
 const dateTime = (iso: string) =>
@@ -123,7 +124,7 @@ const Logbook = ({ data, onClose }: { data: Data; onClose: () => void }) => {
                 <tr key={i} className="border-t border-border/50 align-top [&>td]:px-4 [&>td]:py-2">
                   <td className="whitespace-nowrap tabular-nums text-muted">{dateTime(v.date)}</td>
                   <td>{v.player.name}</td>
-                  <td>{data.talents[v.talent]?.name ?? v.talent}</td>
+                  <td>{v.talent === "analysis" ? data.config.analysis.name : (data.talents[v.talent]?.name ?? v.talent)}</td>
                   <td>
                     {v.resources.map((r, j) => (
                       <span key={j}>
@@ -132,18 +133,15 @@ const Logbook = ({ data, onClose }: { data: Data; onClose: () => void }) => {
                         {r.name}
                       </span>
                     ))}
-                    {v.pairs && (
+                    {v.triplets && (
                       <span className="mt-1 block text-sm text-muted">
-                        Coppie:{" "}
-                        {v.pairs.length
-                          ? v.pairs.map(([x, y]) => `${pname(x)} × ${pname(y)}`).join(", ")
-                          : "nessuna"}
+                        Terzetti:{" "}
+                        {v.triplets.length ? v.triplets.map(t => t.map(pname).join(" + ")).join(" · ") : "nessuno"}
                       </span>
                     )}
                   </td>
-                  <td className="whitespace-nowrap text-base text-muted" title="Precisione / Velocità">
-                    P{v.precision}
-                    {v.speed != null && ` · V${v.speed}`}
+                  <td className="whitespace-nowrap text-base text-muted" title="Precisione / Velocità / Controllo">
+                    P{v.precision} · V{v.speed} · C{v.focus}
                   </td>
                   <td>
                     <span className={cn("rounded-full border px-3 text-sm font-semibold", OUTCOMES[v.outcome].cls)}>

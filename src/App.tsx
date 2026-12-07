@@ -8,15 +8,17 @@ import {
 import Embers from "./components/Embers";
 import ConfirmModal, { PasswordModal } from "./components/Modal";
 import {
+  analysisLevel,
   brewingSeconds,
   extract,
+  extractable,
+  failChance,
   findPlayer,
   findResource,
   findTool,
   loadData,
   resolve,
   speedFactor,
-  successChance,
   summary,
   type Accident,
   type Data,
@@ -27,18 +29,19 @@ import {
   type ResultItem,
 } from "./lib/data";
 import { nextAccident } from "./lib/accidents";
-import { writeLog, type LogEntry } from "./lib/log";
+import { resetOldData, writeLog, type LogEntry } from "./lib/log";
 import { useNfc } from "./lib/useNfc";
+import Analysis from "./screens/Analysis";
 import Brewing from "./screens/Brewing";
-import Crafting, { slotReady, type Slot } from "./screens/Crafting";
-import Pairing, { type Pair } from "./screens/Pairing";
+import Crafting, { MIN_PRINCIPLES, pool, slotReady, type Slot } from "./screens/Crafting";
+import Triplets, { type Triplet } from "./screens/Triplets";
 import Idle from "./screens/Idle";
 import Logbook from "./screens/Logbook";
 import Result from "./screens/Result";
 import Welcome from "./screens/Welcome";
 import { channels } from "./lib/color";
 
-// componente pronto per il miscelatore: strumento + risorsa → principi
+// componente pronto per il miscelatore: strumento + risorsa → principi (con i doppioni)
 type Worked = { tool: string; tag: string; r: Resource; principles: string[] };
 type State =
   | { s: "idle" }
@@ -48,19 +51,21 @@ type State =
       s: "crafting";
       player: Player;
       talent: string;
-      slots: [Slot, Slot];
+      slots: Slot[];
       used: string[];
-      pairing?: Pair[]; // presente = schermata di abbinamento dei principi
+      triplets?: Triplet[]; // presente = schermata di composizione dei terzetti
     }
   | {
       s: "brewing";
       player: Player;
       talent: string;
       comps: Worked[];
-      pairs?: Pair[]; // assente nelle preparazioni salvate prima dell'abbinamento manuale
+      triplets: string[][]; // terzetti di principi scelti
       start: number;
       duration: number;
     }
+  // esame di una risorsa: scan assente = in attesa della risorsa
+  | { s: "analysis"; player: Player; scan?: { tag: string; r: Resource }; start?: number; done?: boolean }
   // accident: incidente da mostrare prima dei risultati (tolto quando il giocatore lo ha letto)
   | { s: "result"; talent?: string; type: OutcomeType; items: ResultItem[]; accident?: Accident }
   | { s: "logbook" };
@@ -72,10 +77,12 @@ const WORK_MS = 3500; // durata dell'animazione di lavorazione di un componente
 // "start" è un orario assoluto, quindi la barra riprende dal punto giusto
 // (e se il tempo è già scaduto si passa subito al risultato).
 const IN_PROGRESS = "crafting-in-progress";
+// i salvataggi delle versioni con le coppie di principi non sono più leggibili
+resetOldData([IN_PROGRESS]);
 const restore = (): State => {
   try {
     const s = JSON.parse(localStorage.getItem(IN_PROGRESS) ?? "null");
-    if ((s?.s === "brewing" && s.comps) || (s?.s === "result" && s.items))
+    if ((s?.s === "brewing" && s.triplets) || (s?.s === "result" && s.items))
       return s;
   } catch {
     // salvataggio illeggibile: si riparte dall'attesa
@@ -118,6 +125,7 @@ export default function App() {
       ]),
       data.config.stinky.image,
       data.config.failure.image,
+      data.config.analysis.image,
     ];
     urls.forEach((u) => fetch(u).catch(() => {}));
   }, [data]);
@@ -142,7 +150,7 @@ export default function App() {
     lastActivity.current = Date.now();
     if (
       !data ||
-      !["welcome", "crafting", "result", "logbook"].includes(state.s)
+      !["welcome", "crafting", "result", "logbook", "analysis"].includes(state.s)
     )
       return;
     const touch = () => (lastActivity.current = Date.now());
@@ -171,23 +179,38 @@ export default function App() {
         r ? "Prima avvicina il tuo ricettario" : "Ricettario non riconosciuto",
       );
     }
+    if (state.s === "analysis") {
+      const level = analysisLevel(data, state.player);
+      if (state.scan && !state.done) return notify("Attendi la fine dell'esame");
+      if (findTool(data, tag)) return notify("Per esaminare basta avvicinare la risorsa");
+      if (!r || !level)
+        return notify(player ? "Questo è un cartellino personaggio: avvicina una risorsa" : "Cartellino non riconosciuto");
+      if (!level.rarities.includes(r.rarity))
+        return notify(`Non sai ancora esaminare una risorsa ${r.rarity}`);
+      return setState({ ...state, scan: { tag, r }, start: Date.now(), done: false });
+    }
     if (state.s === "crafting") {
-      if (state.pairing)
-        return notify("Abbina i principi e avvia il miscelatore");
+      if (state.triplets) return notify("Componi i terzetti e avvia il miscelatore");
       const i = state.slots.findIndex((x) => !slotReady(x));
-      if (i < 0) return notify("Componenti pronti: avvia il miscelatore");
+      if (i < 0)
+        return notify(`Hai già ${data.config.maxComponents} componenti: componi i terzetti`);
       const slot = state.slots[i];
       if (slot.working) return notify("Attendi la fine della lavorazione");
       const setSlot = (x: Slot, used = state.used) =>
         setState({
           ...state,
           used,
-          slots: state.slots.map((y, j) => (j === i ? x : y)) as [Slot, Slot],
+          slots: state.slots.map((y, j) => (j === i ? x : y)),
         });
 
-      // uno strumento sceglie (o cambia) lo strumento del riquadro attivo
+      // uno strumento sceglie (o cambia) lo strumento del riquadro attivo,
+      // ma solo se il giocatore sa usarlo
       const tool = findTool(data, tag);
-      if (tool) return setSlot({ tool: tool.id });
+      if (tool) {
+        if (!state.player.tools.includes(tool.id))
+          return notify(`Non sai usare questo strumento: ${tool.name}`);
+        return setSlot({ tool: tool.id });
+      }
       if (!r)
         return notify(
           player
@@ -201,7 +224,7 @@ export default function App() {
         {
           tool: slot.tool,
           scan: { tag, r },
-          principles: extract(r, slot.tool),
+          principles: extract(data, state.player, r, slot.tool),
           working: true,
         },
         [...state.used, tag],
@@ -238,58 +261,53 @@ export default function App() {
           ],
           precision: state.player.precision,
           speed: state.player.speed,
+          focus: state.player.focus,
           durationSeconds: 0,
           outcome: "wasted",
           result: null,
         });
       }
-      setState({
-        ...state,
-        slots: state.slots.map((y, j) => (j === i ? next : y)) as [Slot, Slot],
-      });
+      const slots = state.slots.map((y, j) => (j === i ? next : y));
+      // componente pronto: si apre un nuovo riquadro, fino al massimo
+      if (slots.every(slotReady) && slots.length < data.config.maxComponents)
+        slots.push({});
+      setState({ ...state, slots });
     }, WORK_MS);
     return () => clearTimeout(t);
   }, [state, data]);
 
-  // con i due componenti pronti si passa all'abbinamento (automatico solo se 1 contro 1)
-  const openPairing = () => {
-    if (state.s !== "crafting" || !state.slots.every(slotReady)) return;
-    const single = state.slots.every((x) => x.principles!.length === 1);
-    setState({ ...state, pairing: single ? [[0, 0]] : [] });
+  // con almeno un terzetto possibile si passa alla composizione dei terzetti
+  const openTriplets = () => {
+    if (state.s !== "crafting" || pool(state.slots).length < MIN_PRINCIPLES) return;
+    if (state.slots.some((x) => x.working)) return;
+    setState({ ...state, triplets: [] });
+  };
+
+  // terzetti completi, come id di principi
+  const chosenTriplets = (st: Extract<State, { s: "crafting" }>) => {
+    const all = pool(st.slots);
+    return (st.triplets ?? []).filter((t) => t.length === 3).map((t) => t.map((i) => all[i]));
   };
 
   const startBrewing = () => {
-    if (
-      state.s !== "crafting" ||
-      !data ||
-      !state.slots.every(slotReady) ||
-      !state.pairing?.length
-    )
-      return;
+    if (state.s !== "crafting" || !data || !state.triplets) return;
+    const triplets = chosenTriplets(state);
+    if (!triplets.length || state.triplets.some((t) => t.length < 3)) return;
     setState({
       s: "brewing",
       player: state.player,
       talent: state.talent,
-      comps: state.slots.map((x) => ({
+      comps: state.slots.filter(slotReady).map((x) => ({
         tool: x.tool!,
         tag: x.scan!.tag,
         r: x.scan!.r,
         principles: x.principles!,
       })),
-      pairs: state.pairing,
+      triplets,
       start: Date.now(),
-      duration: brewingSeconds(data, state.player, state.talent),
+      duration: brewingSeconds(data, state.player, state.talent, triplets.length),
     });
   };
-
-  // coppie scelte, come id di principi; le vecchie preparazioni salvate accoppiano in ordine
-  const chosenPairs = (st: Extract<State, { s: "brewing" }>): [string, string][] =>
-    (
-      st.pairs ??
-      st.comps[0].principles
-        .slice(0, st.comps[1].principles.length)
-        .map((_, i) => [i, i] as Pair)
-    ).map(([i, j]) => [st.comps[0].principles[i], st.comps[1].principles[j]]);
 
   const log = (
     st: Extract<State, { s: "brewing" }>,
@@ -306,38 +324,52 @@ export default function App() {
         tool: x.tool,
         principles: x.principles,
       })),
-      pairs: chosenPairs(st),
+      triplets: st.triplets,
       precision: st.player.precision,
       speed: st.player.speed,
+      focus: st.player.focus,
       durationSeconds: Math.round((Date.now() - st.start) / 1000),
       ...end,
     });
 
   const finish = useCallback(() => {
     if (state.s !== "brewing" || !data) return;
-    const [a, b] = state.comps.map((x) => ({
-      tool: x.tool,
-      resource: x.r.id,
-      principles: x.principles,
-    }));
-    const { type, items } = resolve(
-      data,
-      state.player,
-      state.talent,
-      a,
-      b,
-      Math.random(),
-      chosenPairs(state),
-    );
+    const { type, items } = resolve(data, state.player, state.talent, state.triplets);
     // i personaggi con accidents: false non subiscono incidenti (e il loro contatore non avanza)
     const accident = state.player.accidents ? nextAccident(data.accidents, state.player.id) : undefined;
     log(state, {
       outcome: type,
-      result: type === "failure" ? null : summary(items),
+      result: summary(items),
       ...(accident && { accident: { id: accident.id, title: accident.title, call: accident.call } }),
     });
     setConfirm(false);
     setState({ s: "result", talent: state.talent, type, items, accident });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, data]);
+
+  // fine dell'esame: si mostra l'esito e si annota nel registro
+  const analysisDone = useCallback(() => {
+    if (state.s !== "analysis" || !state.scan || !data) return;
+    const { r, tag } = state.scan;
+    const known = data.tools.filter((t) => state.player.tools.includes(t.id));
+    writeLog({
+      date: new Date().toISOString(),
+      player: { id: state.player.id, name: state.player.name },
+      talent: "analysis",
+      resources: [{ id: r.id, name: r.name, tag }],
+      precision: state.player.precision,
+      speed: state.player.speed,
+      focus: state.player.focus,
+      durationSeconds: Math.round((Date.now() - (state.start ?? Date.now())) / 1000),
+      outcome: "analysis",
+      result: known
+        .map((t) => {
+          const ps = extractable(r, t.id).map((x) => data.principles.find((p) => p.id === x)?.name ?? x);
+          return `${t.name}: ${ps.length ? ps.join(", ") : "nulla"}`;
+        })
+        .join(" · "),
+    });
+    setState({ ...state, done: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, data]);
 
@@ -360,7 +392,9 @@ export default function App() {
   const talent =
     "talent" in state && state.talent ? data.talents[state.talent] : undefined;
   const accent = {
-    "--primary": channels(talent?.color ?? "var(--gold)"),
+    "--primary": channels(
+      state.s === "analysis" ? data.config.analysis.color : (talent?.color ?? "var(--gold)"),
+    ),
   } as CSSProperties;
   const principle = (id: string): Principle =>
     data.principles.find((p) => p.id === id) ?? {
@@ -386,55 +420,64 @@ export default function App() {
               s: "crafting",
               player: state.player,
               talent: a,
-              slots: [{}, {}],
+              slots: [{}],
               used: [],
             })
           }
+          onAnalyze={() => setState({ s: "analysis", player: state.player })}
         />
       )}
-      {state.s === "crafting" && state.pairing && (
-        <Pairing
+      {state.s === "analysis" && analysisLevel(data, state.player) && (
+        <Analysis
+          data={data}
+          player={state.player}
+          level={analysisLevel(data, state.player)!}
+          resource={state.scan?.r}
+          start={state.start}
+          done={state.done}
+          onDone={analysisDone}
+          onAgain={() => setState({ s: "analysis", player: state.player })}
+          onClose={() => setState(IDLE)}
+        />
+      )}
+      {state.s === "crafting" && state.triplets && (
+        <Triplets
           talent={talent?.name ?? ""}
           player={state.player.name}
-          comps={
-            state.slots.map((x) => ({
-              tool: data.tools.find((t) => t.id === x.tool) ?? data.tools[0],
-              resource: x.scan!.r,
-              principles: x.principles!.map(principle),
-            })) as Parameters<typeof Pairing>[0]["comps"]
-          }
-          pairs={state.pairing}
-          onChange={(pairing) => setState({ ...state, pairing })}
-          onBack={() => setState({ ...state, pairing: undefined })}
+          groups={state.slots.filter(slotReady).map((x) => ({
+            resource: x.scan!.r,
+            principles: x.principles!.map(principle),
+          }))}
+          triplets={state.triplets}
+          canAddComponent={state.slots.some((x) => !slotReady(x))}
+          seconds={(n) => brewingSeconds(data, state.player, state.talent, n)}
+          onChange={(triplets) => setState({ ...state, triplets })}
+          onBack={() => setState({ ...state, triplets: undefined })}
           onStart={startBrewing}
         />
       )}
-      {state.s === "crafting" && !state.pairing && (
+      {state.s === "crafting" && !state.triplets && (
         <Crafting
           data={data}
           talent={talent?.name ?? ""}
           player={state.player.name}
           slots={state.slots}
+          max={data.config.maxComponents}
           workMs={WORK_MS}
-          onStart={openPairing}
+          onStart={openTriplets}
         />
       )}
       {state.s === "brewing" && (
         <Brewing
           talent={talent?.name ?? ""}
           player={state.player.name}
-          components={state.comps.map((x) => ({
-            tool: data.tools.find((t) => t.id === x.tool) ?? data.tools[0],
-            resource: x.r,
-            principles: x.principles.map(principle),
-          }))}
-          pairs={chosenPairs(state).map(([a, b]) => [principle(a), principle(b)])}
+          triplets={state.triplets.map((t) => t.map(principle))}
           start={state.start}
           duration={state.duration}
-          precision={state.player.precision}
-          chance={successChance(data, state.player)}
           speed={state.player.speed}
           factor={speedFactor(data, state.player)}
+          focus={state.player.focus}
+          fail={failChance(data, state.player)}
           onDone={finish}
         />
       )}
@@ -484,7 +527,9 @@ export default function App() {
         text={
           state.s === "brewing"
             ? "Il composto sta ancora ribollendo: se te ne vai ora la ricetta andrà perduta, insieme alle risorse."
-            : "Vuoi annullare la ricetta e tornare alla schermata iniziale? Le risorse che hai già lavorato non andranno perse."
+            : state.s === "analysis"
+              ? "Vuoi interrompere l'esame e tornare alla schermata iniziale?"
+              : "Vuoi annullare la ricetta e tornare alla schermata iniziale? Le risorse che hai già lavorato non andranno perse."
         }
         cancelLabel="Resta"
         confirmLabel="Abbandona"

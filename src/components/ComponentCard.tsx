@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Principle, Rarity, Resource, Tool } from "../lib/data";
 import { cn } from "../lib/cn";
-import PrincipleBadge from "./PrincipleBadge";
+import PrincipleBadge, { groupPrinciples } from "./PrincipleBadge";
 
 // colore di ogni rarità (bordo, bagliore, etichetta)
 export const RARITY_COLOR: Record<Rarity, string> = {
@@ -13,7 +13,7 @@ export const RARITY_COLOR: Record<Rarity, string> = {
 
 export const RarityChip = ({ r }: { r: Rarity }) => (
   <span
-    className="rounded-full border px-3 py-0.5 text-xs font-semibold uppercase tracking-[0.2em]"
+    className="whitespace-nowrap rounded-full border px-3 py-0.5 text-xs font-semibold uppercase tracking-[0.2em]"
     style={{ color: RARITY_COLOR[r], borderColor: `${RARITY_COLOR[r]}80`, background: `${RARITY_COLOR[r]}14` }}
   >
     {r}
@@ -23,10 +23,9 @@ export const RarityChip = ({ r }: { r: Rarity }) => (
 // animazione dello strumento durante la lavorazione
 const WORK: Record<string, string> = { mortar: "animate-grind", crucible: "animate-flicker", alembic: "animate-drip" };
 
-const IMG = "h-[19vh] w-[19vh]";
 
-const Step = ({ n, children, on }: { n: number; children: ReactNode; on: boolean }) => (
-  <span className={cn("flex items-center gap-3 text-lg font-semibold", on ? "text-fg/90" : "text-muted/50")}>
+const Step = ({ n, children, on, small }: { n: number; children: ReactNode; on: boolean; small?: boolean }) => (
+  <span className={cn("flex items-center gap-3 text-left font-semibold leading-tight", small ? "text-base" : "text-lg", on ? "text-fg/90" : "text-muted/50")}>
     <span
       className={cn(
         "flex h-8 w-8 items-center justify-center rounded-full border text-base",
@@ -46,18 +45,23 @@ interface Props {
   resource?: Resource;
   working?: boolean; // lavorazione in corso (animazione)
   workMs: number;
-  principles?: Principle[]; // a lavorazione finita
+  principles?: Principle[]; // a lavorazione finita, con i doppioni (Terra, Terra, Sale)
   wasted?: { tool: Tool; resource: Resource }; // ultimo tentativo senza risultato
+  compact?: boolean; // con 3-4 componenti affiancati
+  className?: string;
 }
 
 // Riquadro di un componente: strumento → risorsa → principi estratti.
-const ComponentCard = ({ label, active, tool, resource, working, workMs, principles, wasted }: Props) => {
+const ComponentCard = ({ label, active, tool, resource, working, workMs, principles, wasted, compact, className }: Props) => {
   const rar = resource && RARITY_COLOR[resource.rarity];
+  const IMG = compact ? "h-[14vh] w-[14vh]" : "h-[19vh] w-[19vh]";
   return (
     <div
       className={cn(
-        "panel relative flex h-full w-[36vw] flex-col items-center gap-4 overflow-hidden px-7 py-5 text-center transition-shadow duration-700",
-        !resource && "border-dashed"
+        "panel relative flex h-full flex-col items-center overflow-hidden text-center transition-shadow duration-700",
+        compact ? "gap-3 px-4 py-4" : "gap-4 px-7 py-5",
+        !resource && "border-dashed",
+        className
       )}
       style={
         (rar && !working
@@ -73,20 +77,23 @@ const ComponentCard = ({ label, active, tool, resource, working, workMs, princip
       {tool ? (
         <div
           key={tool.id}
-          className="flex w-full items-center gap-4 rounded-2xl border bg-black/20 px-4 py-2 text-left duration-500 animate-in fade-in slide-in-from-top-2"
+          className={cn(
+            "flex w-full items-center rounded-2xl border bg-black/20 text-left duration-500 animate-in fade-in slide-in-from-top-2",
+            compact ? "gap-2 px-2 py-1.5" : "gap-4 px-4 py-2"
+          )}
           style={{ borderColor: `${tool.color}66` }}
         >
-          <img src={tool.image} alt="" className={cn("h-14 w-14", working && WORK[tool.id])} />
-          <div className="flex flex-col">
-            <span className="text-xl font-bold" style={{ color: tool.color }}>
+          <img src={tool.image} alt="" className={cn(compact ? "h-10 w-10" : "h-14 w-14", working && WORK[tool.id])} />
+          <div className="flex min-w-0 flex-col">
+            <span className={cn("font-bold leading-tight", compact ? "text-base" : "text-xl")} style={{ color: tool.color }}>
               {tool.name}
             </span>
             <span className="text-sm uppercase tracking-[0.2em] text-muted">{tool.verb}</span>
           </div>
         </div>
       ) : (
-        <div className="flex h-[74px] w-full items-center justify-center rounded-2xl border border-dashed border-white/15">
-          <Step n={1} on={active}>
+        <div className={cn("flex w-full items-center justify-center rounded-2xl border border-dashed border-white/15", compact ? "h-[58px]" : "h-[74px]")}>
+          <Step n={1} on={active} small={compact}>
             Avvicina uno strumento
           </Step>
         </div>
@@ -104,10 +111,10 @@ const ComponentCard = ({ label, active, tool, resource, working, workMs, princip
                 className={cn(IMG, "relative", working ? "animate-pulse" : "animate-float")}
               />
             </div>
-            <h2 className="title text-3xl leading-tight">{resource.name}</h2>
-            <div className="flex gap-2">
+            <h2 className={cn("title leading-tight", compact ? "text-xl" : "text-3xl")}>{resource.name}</h2>
+            <div className="flex flex-wrap justify-center gap-2">
               <RarityChip r={resource.rarity} />
-              <span className="rounded-full border border-white/15 px-3 py-0.5 text-xs font-semibold uppercase tracking-[0.2em] text-muted">
+              <span className="whitespace-nowrap rounded-full border border-white/15 px-3 py-0.5 text-xs font-semibold uppercase tracking-[0.2em] text-muted">
                 {resource.type}
               </span>
             </div>
@@ -120,7 +127,7 @@ const ComponentCard = ({ label, active, tool, resource, working, workMs, princip
               alt=""
               className={cn(IMG, "opacity-25 grayscale duration-1000 animate-in zoom-in-110 animate-shake")}
             />
-            <p className="text-xl font-bold text-fail">{wasted.tool.name}: non ne ricava nulla</p>
+            <p className={cn("font-bold text-fail", compact ? "text-base" : "text-xl")}>{wasted.tool.name}: non ne ricava nulla</p>
             <p className="text-muted">Risorsa perduta: {wasted.resource.name}</p>
           </div>
         ) : (
@@ -130,7 +137,7 @@ const ComponentCard = ({ label, active, tool, resource, working, workMs, princip
           </div>
         )}
         {!resource && (
-          <Step n={2} on={active && !!tool}>
+          <Step n={2} on={active && !!tool} small={compact}>
             {wasted ? "Riprova con un'altra risorsa o strumento" : "Avvicina una risorsa"}
           </Step>
         )}
@@ -151,10 +158,10 @@ const ComponentCard = ({ label, active, tool, resource, working, workMs, princip
             </div>
           </div>
         ) : principles ? (
-          <div className="flex gap-5">
-            {principles.map((p, i) => (
-              <div key={i} style={{ animationDelay: `${i * 200}ms` }} className="duration-500 animate-in fade-in zoom-in-50 fill-mode-backwards">
-                <PrincipleBadge p={p} />
+          <div className={cn("flex", compact ? "gap-3" : "gap-5")}>
+            {groupPrinciples(principles).map(({ p, qty }, i) => (
+              <div key={p.id} style={{ animationDelay: `${i * 200}ms` }} className="duration-500 animate-in fade-in zoom-in-50 fill-mode-backwards">
+                <PrincipleBadge p={p} qty={qty} />
               </div>
             ))}
           </div>

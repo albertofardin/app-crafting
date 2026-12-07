@@ -10,7 +10,8 @@ export interface Resource {
   rarity: Rarity;
   description: string;
   image: string;
-  // principi estratti da ogni strumento (l'ordine non conta); lista vuota = lo strumento non ne ricava nulla
+  // principi diversi che ogni strumento ne ricava (quanti di ciascuno dipende dalla precisione);
+  // lista vuota = lo strumento non ne ricava nulla
   principles: Record<string, string[]>;
 }
 
@@ -29,15 +30,19 @@ export interface Principle {
   name: string;
   color: string;
   type: string; // tipo di risorsa da cui si ricava ("vegetale", "animale"); le leggendarie fanno eccezione
+  unique?: boolean; // principio unico del suo tipo: si ricava solo da una leggendaria di quel tipo
 }
 
 export interface Player {
   id: string;
   name: string;
   nfc: string;
-  precision: number; // 1, 2 o 3: probabilità di riuscita
+  precision: number; // 1, 2 o 3: quantità estratta di ogni principio (config.yield)
   speed: number; // 1, 2 o 3: riduce il tempo di preparazione
+  focus: number; // 1, 2 o 3: controllo, probabilità che un terzetto vada in cenere (config.failChance)
+  analysis: number; // 0-3: livello di analisi delle risorse (0 = non sa esaminare)
   talents: string[]; // id dei talenti appresi (potions, ointments, elixirs…)
+  tools: string[]; // id degli strumenti che sa usare
   accidents: boolean; // true = può subire incidenti di laboratorio, false = esonerato
 }
 
@@ -47,20 +52,12 @@ export interface Outcome {
   image: string;
 }
 
-// ricetta su una coppia di principi (l'ordine non conta)
+// ricetta su un terzetto di principi (l'ordine non conta, i doppioni sì: Terra + Terra + Sale)
 export interface Recipe {
-  principles: [string, string];
+  principles: [string, string, string];
   name: string;
   description: string;
   image?: string; // se assente usa l'immagine del talento
-}
-
-// ricetta speciale su una coppia di risorse (qualunque strumento): ha la precedenza
-export interface Special {
-  resources: [string, string];
-  name: string;
-  description: string;
-  image?: string;
 }
 
 export interface Talent {
@@ -68,16 +65,30 @@ export interface Talent {
   description: string;
   image: string;
   color?: string; // colore d'accento dell'app quando si pratica questo talento (es. "#ff4d6d")
-  minutes: number; // tempo di preparazione a velocità 1
+  minutes: number; // tempo di preparazione di un terzetto a velocità 1
   recipes: Recipe[];
-  specials?: Special[];
+}
+
+// livello di analisi: quanto dura l'esame e quali rarità si riescono a esaminare
+export interface AnalysisLevel {
+  seconds: number;
+  rarities: Rarity[];
 }
 
 export interface Config {
-  successChance: Record<string, number>; // % di riuscita per livello di precisione
+  yield: Record<string, [number, number]>; // per livello di precisione: quantità minima e massima di ogni principio
+  failChance: Record<string, number>; // per livello di controllo: % che un terzetto giusto vada in cenere
   speedFactor: Record<string, number>; // moltiplicatore del tempo per livello di velocità
-  principlesPerRarity: Record<Rarity, number>;
-  stinkyTarget: number; // % di coppie maleodoranti a cui tendere (controllata da check-data)
+  extraMixFactor: number; // ogni terzetto oltre il primo aggiunge questa frazione del tempo (0.5 = +50%)
+  maxComponents: number;
+  principlesPerRarity: Record<Rarity, number>; // quanti principi diversi dà una risorsa con uno strumento
+  analysis: {
+    name: string;
+    description: string;
+    image: string;
+    color: string;
+    levels: Record<string, AnalysisLevel>;
+  };
   idleSeconds: number;
   stinky: Outcome;
   failure: Outcome;
@@ -110,14 +121,7 @@ export interface Data {
 
 export type OutcomeType = "success" | "stinky" | "failure";
 
-// un componente lavorato: strumento + risorsa → principi
-export interface Component {
-  tool: string;
-  resource: string;
-  principles: string[];
-}
-
-// una riga del risultato: "Pozione di Brace Vitale ×2"
+// una riga del risultato: "Pozione di Cura ×2"
 export interface ResultItem {
   type: OutcomeType;
   outcome: Outcome;
@@ -148,78 +152,81 @@ const byTag = <T extends { nfc: string[] }>(list: T[], tag: string) =>
 export const findResource = (d: Data, tag: string) => byTag(d.resources, tag);
 export const findTool = (d: Data, tag: string) => byTag(d.tools, tag);
 
-export const extract = (r: Resource, tool: string) => r.principles[tool] ?? [];
-
 // Livello sconosciuto → valore del livello 1.
-export const successChance = (d: Data, p: Player) => d.config.successChance[p.precision] ?? d.config.successChance[1];
-export const speedFactor = (d: Data, p: Player) => d.config.speedFactor[p.speed] ?? d.config.speedFactor[1] ?? 1;
+const level = <T>(table: Record<string, T>, lv: number): T => table[lv] ?? table[1];
+export const yieldRange = (d: Data, p: Player) => level(d.config.yield, p.precision);
+export const failChance = (d: Data, p: Player) => level(d.config.failChance, p.focus) ?? 0;
+export const speedFactor = (d: Data, p: Player) => level(d.config.speedFactor, p.speed) ?? 1;
+export const analysisLevel = (d: Data, p: Player): AnalysisLevel | undefined =>
+  p.analysis > 0 ? (d.config.analysis.levels[p.analysis] ?? d.config.analysis.levels[1]) : undefined;
 
-// Durata del talento (minuti) ridotta dalla velocità del giocatore, in secondi.
-export const brewingSeconds = (d: Data, p: Player, talent: string) =>
-  Math.round(d.talents[talent].minutes * 60 * speedFactor(d, p));
+// principi diversi che uno strumento ricava da una risorsa (lista vuota = nulla)
+export const extractable = (r: Resource, tool: string) => [...new Set(r.principles[tool] ?? [])];
 
-// bonus della velocità, parallelo a "85% riuscita": "tempo normale", "−25% tempo", "−50% tempo"
+// Lavorazione: ogni principio esce in una quantità a caso nell'intervallo della
+// precisione del giocatore (es. [1, 2]). Restituisce la lista con i doppioni.
+export function extract(d: Data, p: Player, r: Resource, tool: string, rnd = Math.random) {
+  const [min, max] = yieldRange(d, p);
+  return extractable(r, tool).flatMap(x => Array<string>(min + Math.floor(rnd() * (max - min + 1))).fill(x));
+}
+
+// Durata di una preparazione in secondi: minuti del talento × velocità, più
+// extraMixFactor del tempo per ogni terzetto oltre il primo.
+export const brewingSeconds = (d: Data, p: Player, talent: string, triplets = 1) =>
+  Math.round(
+    d.talents[talent].minutes * 60 * speedFactor(d, p) * (1 + d.config.extraMixFactor * Math.max(triplets - 1, 0))
+  );
+
+// bonus della velocità: "tempo normale", "−25% tempo", "−50% tempo"
 export const speedLabel = (factor: number) =>
   factor >= 1 ? "tempo normale" : `−${Math.round((1 - factor) * 100)}% tempo`;
+
+// quantità della precisione: "1 per principio", "1-2 per principio"
+export const yieldLabel = ([min, max]: [number, number]) =>
+  `${min === max ? min : `${min}-${max}`} per principio`;
 
 export const formatMinutes = (seconds: number) =>
   seconds % 60
     ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} min`
     : `${seconds / 60} min`;
 
-const samePair = ([x, y]: string[], a: string, b: string) => (x === a && y === b) || (x === b && y === a);
+// i terzetti si confrontano come insiemi con ripetizioni: l'ordine non conta
+export const tripletKey = (ps: readonly string[]) => [...ps].sort().join("+");
+export const findRecipe = (t: Talent, ps: readonly string[]) => {
+  const k = tripletKey(ps);
+  return t.recipes.find(r => tripletKey(r.principles) === k);
+};
 
-export const findRecipe = (t: Talent, a: string, b: string) => t.recipes.find(r => samePair(r.principles, a, b));
-export const findSpecial = (t: Talent, a: string, b: string) => t.specials?.find(s => samePair(s.resources, a, b));
-
-// Accoppiamento in ordine (1° con 1°, 2° con 2°…): usato solo come default per le
-// preparazioni salvate prima dell'abbinamento manuale e nei test.
-export const pairPrinciples = (a: string[], b: string[]) =>
-  a.slice(0, b.length).map((x, i) => [x, b[i]] as [string, string]);
-
+// Esito della preparazione: ogni terzetto è una ricetta del talento o un
+// maleodorante. Per ogni ricetta si tira il controllo: se fallisce quel
+// terzetto va in cenere (gli altri no). I risultati uguali si sommano (×2).
 export function resolve(
   d: Data,
   p: Player,
   talentId: string,
-  a: Component,
-  b: Component,
-  rnd = Math.random(),
-  // coppie di principi scelte dal giocatore; di default in ordine (1° con 1°…)
-  pairs: [string, string][] = pairPrinciples(a.principles, b.principles)
+  triplets: string[][],
+  rnd = Math.random
 ): { type: OutcomeType; items: ResultItem[] } {
   const talent = d.talents[talentId];
-  const outcome = (r: Recipe | Special): Outcome => ({
-    name: r.name,
-    description: r.description,
-    image: r.image ?? talent.image,
-  });
-
-  // La precisione si tira solo se la miscela darebbe almeno una ricetta: così un fallimento
-  // dice sempre "combinazione giusta, mano sbagliata" e si può ritentare, mentre una miscela
-  // tutta maleodorante resta tale qualunque sia la precisione.
-  const failed = rnd * 100 >= successChance(d, p);
-  const failure = { type: "failure" as const, items: [{ type: "failure" as const, outcome: d.config.failure, qty: 1 }] };
-
-  const special = findSpecial(talent, a.resource, b.resource);
-  if (special)
-    return failed ? failure : { type: "success", items: [{ type: "success", outcome: outcome(special), qty: 1 }] };
-
-  // ogni coppia è una ricetta o un maleodorante; le uguali si sommano (×2, ×3)
   const items: ResultItem[] = [];
-  for (const [x, y] of pairs) {
-    const r = findRecipe(talent, x, y);
-    const o = r ? outcome(r) : d.config.stinky;
-    const same = items.find(i => i.outcome.name === o.name);
+  const add = (type: OutcomeType, outcome: Outcome) => {
+    const same = items.find(i => i.type === type && i.outcome.name === outcome.name);
     if (same) same.qty++;
-    else items.push({ type: r ? "success" : "stinky", outcome: o, qty: 1 });
+    else items.push({ type, outcome, qty: 1 });
+  };
+  for (const t of triplets) {
+    const r = findRecipe(talent, t);
+    if (!r) add("stinky", d.config.stinky);
+    else if (rnd() * 100 < failChance(d, p)) add("failure", d.config.failure);
+    else add("success", { name: r.name, description: r.description, image: r.image ?? talent.image });
   }
-  if (!items.length) items.push({ type: "stinky", outcome: d.config.stinky, qty: 1 });
-  // prima le ricette riuscite, poi i maleodoranti
-  items.sort((i, j) => Number(i.type === "stinky") - Number(j.type === "stinky") || j.qty - i.qty);
-  if (failed && items[0].type === "success") return failure;
+  if (!items.length) add("stinky", d.config.stinky);
+  // prima le ricette riuscite, poi quelle in cenere, poi i maleodoranti
+  const ORDER: Record<OutcomeType, number> = { success: 0, failure: 1, stinky: 2 };
+  items.sort((i, j) => ORDER[i.type] - ORDER[j.type] || j.qty - i.qty);
   return { type: items[0].type, items };
 }
 
-// "Pozione di Brace Vitale ×2 + Composto maleodorante" (registro)
+// "Pozione di Cura ×2 + Composto maleodorante" (registro)
 export const summary = (items: ResultItem[]) =>
   items.map(i => (i.qty > 1 ? `${i.outcome.name} ×${i.qty}` : i.outcome.name)).join(" + ");
