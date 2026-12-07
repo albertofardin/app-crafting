@@ -2,8 +2,8 @@ import { useEffect, useRef, type CSSProperties } from "react";
 
 // Animazione della preparazione: particelle nei colori dei principi.
 // Ogni 5 secondi cambia movimento, a caso e sempre diverso dal precedente:
-// - scambio: due flussi ondulati si incrociano (da sinistra i colori del primo
-//   componente, da destra quelli del secondo);
+// - scambio: due flussi ondulati si incrociano (i colori dei principi, metà da
+//   sinistra e metà da destra);
 // - vortice orario / antiorario: le particelle si mescolano al centro.
 // Le particelle non cambiano direzione di colpo: inseguono il nuovo movimento.
 // Il progresso (0-1) ingrandisce un po' le particelle.
@@ -19,7 +19,7 @@ interface Particle {
   y: number;
   vx: number;
   vy: number;
-  side: 1 | -1; // 1 = parte da sinistra (primo componente), -1 = da destra
+  side: 1 | -1; // 1 = parte da sinistra, -1 = da destra
   color: string;
   ring: number; // raggio del vortice, frazione del raggio massimo
   lane: number; // corsia nello scambio, da -1 a 1
@@ -47,26 +47,27 @@ const sprite = (color: string) => {
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 
 interface Props {
-  left: string[]; // colori dei principi del primo componente
-  right: string[]; // colori dei principi del secondo
+  colors: string[]; // colori dei principi, ripetuti quante volte compaiono
   progress: number; // 0-1
   className?: string;
   style?: CSSProperties;
 }
 
-const Mixing = ({ left, right, progress, className, style }: Props) => {
+const Mixing = ({ colors, progress, className, style }: Props) => {
   const ref = useRef<HTMLCanvasElement>(null);
   const prog = useRef(progress);
   prog.current = progress;
-  const key = `${left.join()}|${right.join()}`;
+  const key = colors.join();
 
   useEffect(() => {
     const cv = ref.current;
     const ctx = cv?.getContext("2d");
     if (!cv || !ctx) return;
-    const L = left.length ? left : ["#e6b85c"];
-    const R = right.length ? right : ["#e6b85c"];
-    const sprites = new Map([...L, ...R].map(c => [c, sprite(c)]));
+    const all = colors.length ? colors : ["#e6b85c"];
+    // metà dei colori entra da sinistra, metà da destra (alternati)
+    const L = all.filter((_, i) => i % 2 === 0);
+    const R = all.length > 1 ? all.filter((_, i) => i % 2 === 1) : all;
+    const sprites = new Map(all.map(c => [c, sprite(c)]));
 
     let w = 0;
     let h = 0;

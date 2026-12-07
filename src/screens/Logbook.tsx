@@ -3,7 +3,8 @@ import Button from "../components/Button";
 import ConfirmModal from "../components/Modal";
 import { cn } from "../lib/cn";
 import type { Data } from "../lib/data";
-import { clearLog, exportLog, readLog, type LogEntry } from "../lib/log";
+import { principleOf } from "../lib/data";
+import { clearLog, exportBackup, exportLog, hasBackup, readLog, type LogEntry } from "../lib/log";
 
 type LogOutcome = LogEntry["outcome"];
 
@@ -34,7 +35,7 @@ const Logbook = ({ data, onClose }: { data: Data; onClose: () => void }) => {
   const [confirm, setConfirm] = useState(false);
 
   const tools = Object.fromEntries(data.tools.map(t => [t.id, t.name]));
-  const pname = (id: string) => data.principles.find(p => p.id === id)?.name ?? id;
+  const pname = (id: string) => principleOf(data, id).name;
   const players = useMemo(
     () => [...new Map(entries.map(v => [v.player.id, v.player.name])).entries()],
     [entries]
@@ -59,6 +60,11 @@ const Logbook = ({ data, onClose }: { data: Data; onClose: () => void }) => {
           ← Chiudi
         </Button>
         <h1 className="title flex-1 text-4xl">Registro del laboratorio</h1>
+        {hasBackup() && (
+          <Button variant="light" className="py-2 text-lg" onClick={exportBackup} title="Il registro com'era prima dell'ultimo azzeramento">
+            Scarica copia di riserva
+          </Button>
+        )}
         <Button variant="light" className="py-2 text-lg" onClick={exportLog} disabled={!entries.length}>
           Scarica JSON
         </Button>
@@ -170,7 +176,7 @@ const Logbook = ({ data, onClose }: { data: Data; onClose: () => void }) => {
       <ConfirmModal
         open={confirm}
         title="Azzerare il registro?"
-        text={`Verranno cancellate tutte le ${entries.length} voci. Prima di cancellarle ne verrà scaricata una copia in JSON.`}
+        text={`Verranno cancellate tutte le ${entries.length} voci. Prima di cancellarle ne verrà scaricata una copia in JSON; fino al prossimo azzeramento resta anche una copia di riserva sul tablet.`}
         cancelLabel="Annulla"
         confirmLabel="Scarica copia e azzera"
         onClose={() => setConfirm(false)}

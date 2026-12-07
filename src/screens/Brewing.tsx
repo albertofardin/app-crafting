@@ -58,8 +58,7 @@ const Brewing = ({ talent, player, triplets, start, duration, speed, factor, foc
           <span className="block h-full w-full rounded-full bg-primary blur-3xl animate-breathe" />
         </span>
         <Mixing
-          left={colors.filter((_, i) => i % 2 === 0)}
-          right={colors.filter((_, i) => i % 2 === 1)}
+          colors={colors}
           progress={p}
           className="absolute inset-0 h-full w-full"
           // dissolvenza ai bordi: le particelle non si tagliano di netto (prefisso -webkit- per i Safari vecchi)

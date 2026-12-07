@@ -160,6 +160,24 @@ export const speedFactor = (d: Data, p: Player) => level(d.config.speedFactor, p
 export const analysisLevel = (d: Data, p: Player): AnalysisLevel | undefined =>
   p.analysis > 0 ? (d.config.analysis.levels[p.analysis] ?? d.config.analysis.levels[1]) : undefined;
 
+// principio dal suo id; uno sconosciuto (JSON modificato a mano) diventa grigio invece di rompere la pagina
+export const principleOf = (d: Data, id: string): Principle =>
+  d.principles.find(p => p.id === id) ?? { id, name: id, color: "#9d94ab", type: "" };
+
+const RARITY_PLURAL: Record<Rarity, string> = {
+  comune: "comuni",
+  "non comune": "non comuni",
+  rara: "rare",
+  leggendaria: "leggendarie",
+};
+// rarità esaminabili: "solo comuni", "fino alle non comuni", "tutte le risorse"
+export const raritiesLabel = (rs: Rarity[]) =>
+  rs.length >= Object.keys(RARITY_PLURAL).length
+    ? "tutte le risorse"
+    : rs.length === 1
+      ? `solo ${RARITY_PLURAL[rs[0]]}`
+      : `fino alle ${RARITY_PLURAL[rs[rs.length - 1]]}`;
+
 // principi diversi che uno strumento ricava da una risorsa (lista vuota = nulla)
 export const extractable = (r: Resource, tool: string) => [...new Set(r.principles[tool] ?? [])];
 

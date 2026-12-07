@@ -23,6 +23,8 @@ import {
   extractable,
   findRecipe,
   formatMinutes,
+  principleOf,
+  raritiesLabel,
   speedLabel,
   yieldLabel,
   type Data,
@@ -57,8 +59,7 @@ const d: Data = {
   accidents: json("accidents.json"),
 };
 const talentIds = Object.keys(d.talents);
-const principle = (id: string) =>
-  d.principles.find((p) => p.id === id) ?? { id, name: id, color: "#9d94ab", type: "" };
+const principle = (id: string) => principleOf(d, id);
 const lvls = Object.keys(d.config.yield).sort();
 
 // lavorazioni possibili: risorsa + strumento che dà almeno un principio
@@ -103,7 +104,7 @@ const crosses = (r: { type: string }, id: string) => {
   const t = principle(id).type;
   return !!t && t !== r.type;
 };
-const isUnique = (id: string) => !!(principle(id) as { unique?: boolean }).unique;
+const isUnique = (id: string) => !!principle(id).unique;
 const rchip = (r: { type: string }, id: string) =>
   crosses(r, id) || isUnique(id) ? pchip(id, undefined, "x") : pchip(id);
 const RARITY: Record<string, string> = {
@@ -116,13 +117,6 @@ const rarity = (r: string) =>
   `<span class="chip" style="--c:${RARITY[r] ?? "#888"}">${esc(r)}</span>`;
 const tag = (s: string) => `<code>${esc(s)}</code>`;
 const levels = (o: Record<string, unknown>) => Object.keys(o).sort();
-const RARITY_PLURAL: Record<string, string> = { comune: "comuni", "non comune": "non comuni", rara: "rare", leggendaria: "leggendarie" };
-const raritiesText = (rs: string[]) =>
-  rs.length >= Object.keys(RARITY_PLURAL).length
-    ? "tutte le risorse"
-    : rs.length === 1
-      ? `solo le ${RARITY_PLURAL[rs[0]]}`
-      : `fino alle ${RARITY_PLURAL[rs[rs.length - 1]]}`;
 
 function html() {
   const font = (fam: string, w: number) =>
@@ -196,7 +190,7 @@ function html() {
         <h3>${esc(an.name)}</h3>
         <ul>
           <li>Il giocatore avvicina solo la risorsa (non si consuma). Dopo il tempo dell'esame vede, per ogni strumento che sa usare, <b>quali principi</b> se ne ricavano (non quante copie); gli strumenti che non conosce restano bloccati.</li>
-          <li>Il livello di analisi decide quanto dura e quali risorse può esaminare: ${levels(an.levels).map((l) => `livello ${l} ${an.levels[l].seconds} s, ${raritiesText(an.levels[l].rarities)}`).join("; ")}. Con analisi 0 il pulsante è bloccato.</li>
+          <li>Il livello di analisi decide quanto dura e quali risorse può esaminare: ${levels(an.levels).map((l) => `livello ${l} ${an.levels[l].seconds} s, ${raritiesLabel(an.levels[l].rarities)}`).join("; ")}. Con analisi 0 il pulsante è bloccato.</li>
         </ul>
         <h3>Per i master</h3>
         <ul>
@@ -230,7 +224,7 @@ function html() {
         <h3>${esc(an.name)}: livello di analisi</h3>
         <table><tr><th>Livello</th><th>Durata</th><th>Risorse esaminabili</th></tr>
         ${levels(an.levels)
-          .map((l) => `<tr><td>${l}</td><td>${an.levels[l].seconds} s</td><td>${raritiesText(an.levels[l].rarities)}</td></tr>`)
+          .map((l) => `<tr><td>${l}</td><td>${an.levels[l].seconds} s</td><td>${raritiesLabel(an.levels[l].rarities)}</td></tr>`)
           .join("")}</table>
         <p class="note small" style="margin-top:2mm">Livello 0: non sa esaminare.</p>
       </div>
@@ -405,7 +399,6 @@ a{color:inherit}
 .dense{font-size:8.4pt}.dense li{margin-bottom:1mm}.dense h3{margin:3mm 0 1.5mm}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:8mm}
 .cols3{display:grid;grid-template-columns:1fr 1.2fr 1.3fr;gap:7mm}
-img.ti{width:6.5mm;height:6.5mm;vertical-align:middle}img.ti.off{opacity:.18;filter:grayscale(1)}
 ol,ul{margin:0;padding-left:5mm}li{margin-bottom:1.5mm}
 table{border-collapse:collapse;width:100%}
 th,td{border:.5pt solid #d8cfbf;padding:1.2mm 2mm;text-align:left;vertical-align:middle}
@@ -428,20 +421,9 @@ code{font:700 8pt ui-monospace,Menlo,monospace;background:#efe6d4;border-radius:
 .rule table.kinds th,.rule table.kinds td{padding:.8mm 4mm;border-bottom:.2mm solid #e6d6b0;text-align:left}
 .rule table.kinds th,.rule table.kinds td{white-space:nowrap}
 .rule table.kinds td+td,.rule table.kinds th+th{text-align:center}
-table.sources td{padding:1mm 2.5mm;font-size:8.5pt;line-height:1.35}
-table.sources tr.group td{background:#f1e8d6;font-weight:700;font-size:8.5pt;letter-spacing:.03em;padding:.8mm 2.5mm}
 .lost{color:#b8323f;font-weight:800;font-size:8pt}
 .warn{color:#b8323f}
 .card{border:.6pt solid #d8cfbf;border-top:2.5pt solid var(--c);border-radius:2mm;padding:4mm;break-inside:avoid;background:#fffdf8}
-.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}
-.tool{text-align:center}.tool img{width:45mm;height:45mm}.tool h2{color:var(--c);filter:brightness(.7)}
-.verb{font-style:italic;color:#6b6375}
-.resources{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
-.resources+.resources{break-before:page}
-.res-card{display:flex;gap:3mm;padding:2.5mm 3.5mm}.res-card>img{width:18mm;height:18mm;flex:none}
-.res-card h2{font-size:10.5pt;margin-bottom:.6mm}.res-card p{margin:0 0 .8mm}.res-card .desc{font-size:7pt;line-height:1.3}
-.res-card .gl{width:4.4mm;height:4.4mm}.res-card .gl svg{width:3.2mm;height:3.2mm}.res-card .line{font-size:7.5pt;margin:.2mm 0}
-.desc{font-style:italic}
 .line{display:flex;align-items:center;flex-wrap:nowrap;gap:.5mm;margin:.6mm 0;font-size:8pt}
 .line img{width:5.5mm;height:5.5mm}.res-card .line img{width:4.5mm;height:4.5mm}.line .tn{width:25mm;flex:none;font-size:7.5pt;color:#6b6375}
 .matrix-rt th img{width:7mm;height:7mm;vertical-align:middle;margin-right:1.5mm}
@@ -465,8 +447,6 @@ table.sources tr.group td{background:#f1e8d6;font-weight:700;font-size:8.5pt;let
 .rimg{width:8.5mm;height:8.5mm;display:block;padding:.6mm}
 /* immagini dei risultati: scontornate da sfondo scuro, le parti scure sono semitrasparenti; come nell'app vanno su fondo scuro */
 .dark{background:radial-gradient(circle at 50% 45%,#3a2a4d,#141019 72%);border-radius:2.5mm;padding:1.5mm}
-.mini{width:6mm;height:6mm}
-.stack{display:grid;gap:3mm}
 .outcome{display:flex;gap:4mm;padding:2.5mm 3mm}.outcome img{width:26mm;height:26mm;flex:none}.outcome h2{font-size:10.5pt}.outcome p{font-size:8.3pt}.outcome p{margin:0 0 1mm}
 </style></head><body>
 <div class="cover"><img src="${img("images/app/logo.png")}"/><h1>Laboratorio Alchemico</h1><p style="font-size:14pt">Manuale per i master</p>

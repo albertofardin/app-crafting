@@ -1,10 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { Data, Player, Rarity } from "../lib/data";
+import type { Data, Player } from "../lib/data";
 import {
   analysisLevel,
   brewingSeconds,
   failChance,
   formatMinutes,
+  raritiesLabel,
   speedFactor,
   speedLabel,
   yieldLabel,
@@ -12,21 +13,6 @@ import {
 } from "../lib/data";
 import { channels } from "../lib/color";
 import { cn } from "../lib/cn";
-
-const RARITY_PLURAL: Record<Rarity, string> = {
-  comune: "comuni",
-  "non comune": "non comuni",
-  rara: "rare",
-  leggendaria: "leggendarie",
-};
-
-// rarità esaminabili: "solo comuni", "fino alle non comuni", "tutte le risorse"
-export const raritiesLabel = (rs: Rarity[]) =>
-  rs.length >= Object.keys(RARITY_PLURAL).length
-    ? "tutte le risorse"
-    : rs.length === 1
-      ? `solo ${RARITY_PLURAL[rs[0]]}`
-      : `fino alle ${RARITY_PLURAL[rs[rs.length - 1]]}`;
 
 // una voce della scheda personaggio: nome, livello a pallini, valore
 const Stat = ({ name, level, children }: { name: string; level?: number; children: ReactNode }) => (

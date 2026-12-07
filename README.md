@@ -56,7 +56,7 @@ Immagini in `public/images/`: PNG quadrati con sfondo trasparente, consigliati 5
 
 ### Scontornare immagini con sfondo scuro
 
-`scripts/scontorna_scuro.py` toglie uno sfondo scuro e sfumato da un'illustrazione (JPEG o PNG) e la salva come PNG 512×512 trasparente: bagliori, fumo e fulmini restano semitrasparenti. Gli originali dei risultati sono in `sorgenti/risultati/` (fuori da `public/`, quindi non pubblicati).
+`scripts/scontorna_scuro.py` toglie uno sfondo scuro e sfumato da un'illustrazione (JPEG o PNG) e la salva come PNG 512×512 trasparente: bagliori, fumo e fulmini restano semitrasparenti. Gli originali (risultati, strumenti, logo) stanno nella cartella locale `sorgenti/`, esclusa da git: fuori da `public/`, quindi non pubblicati. Servono solo per rifare uno scontorno.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install numpy scipy pillow

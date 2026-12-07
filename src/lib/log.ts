@@ -22,6 +22,7 @@ export interface LogEntry {
 }
 
 const KEY = "crafting-log";
+const BACKUP = "crafting-log-backup"; // ultimo registro azzerato
 
 // Versione del formato dei dati salvati sul tablet. Quando cambia, registro e
 // preparazione in corso delle versioni precedenti vengono eliminati (formato
@@ -46,11 +47,14 @@ export function readLog(): LogEntry[] {
   }
 }
 
+// false = non salvata (di solito spazio del browser esaurito): l'app avvisa il master
 export function writeLog(entry: LogEntry) {
   try {
     localStorage.setItem(KEY, JSON.stringify([...readLog(), entry]));
+    return true;
   } catch (e) {
     console.error("Registro non salvato", e, entry);
+    return false;
   }
 }
 
@@ -61,15 +65,26 @@ export function downloadBlob(blob: Blob, fileName: string) {
   a.href = href;
   a.download = fileName;
   a.click();
-  URL.revokeObjectURL(href);
+  // revocato subito, alcuni browser (Safari) annullano il download
+  setTimeout(() => URL.revokeObjectURL(href), 60_000);
 }
 
-export const exportLog = () =>
+const download = (json: string, name: string) =>
   downloadBlob(
-    new Blob([JSON.stringify(readLog(), null, 2)], { type: "application/json" }),
-    `crafting-log-${new Date().toISOString().slice(0, 19).replace(/:/g, "-")}.json`
+    new Blob([json], { type: "application/json" }),
+    `${name}-${new Date().toISOString().slice(0, 19).replace(/:/g, "-")}.json`
   );
 
+export const exportLog = () => download(JSON.stringify(readLog(), null, 2), "crafting-log");
+
+// copia di riserva dell'ultimo registro azzerato (null = nessuna)
+export const hasBackup = () => !!localStorage.getItem(BACKUP);
+export const exportBackup = () => download(localStorage.getItem(BACKUP) ?? "[]", "crafting-log-riserva");
+
+// Prima di cancellare sposta il registro nella copia di riserva: se il download
+// non è partito (es. app installata su iPad) le voci si possono ancora scaricare.
 export function clearLog() {
+  const log = localStorage.getItem(KEY);
   localStorage.removeItem(KEY);
+  if (log) localStorage.setItem(BACKUP, log);
 }

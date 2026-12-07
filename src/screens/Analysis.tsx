@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import Button from "../components/Button";
 import { RarityChip, RARITY_COLOR } from "../components/ComponentCard";
 import PrincipleBadge from "../components/PrincipleBadge";
-import type { AnalysisLevel, Data, Player, Principle, Resource } from "../lib/data";
-import { extractable } from "../lib/data";
-import { raritiesLabel } from "./Welcome";
+import type { AnalysisLevel, Data, Player, Resource } from "../lib/data";
+import { extractable, principleOf, raritiesLabel } from "../lib/data";
 
 interface Props {
   data: Data;
@@ -27,8 +26,6 @@ const Analysis = ({ data, player, level, resource, start, done, onDone, onAgain,
   const duration = level.seconds;
   const elapsed = start ? Math.min(Math.max((now - start) / 1000, 0), duration) : 0;
   const p = elapsed / duration;
-  const principle = (id: string): Principle =>
-    data.principles.find(x => x.id === id) ?? { id, name: id, color: "#9d94ab", type: "" };
 
   useEffect(() => {
     fired.current = false;
@@ -113,7 +110,7 @@ const Analysis = ({ data, player, level, resource, start, done, onDone, onAgain,
                         {!known ? (
                           <span className="text-lg text-muted">🔒 Non sai usare questo strumento</span>
                         ) : ps.length ? (
-                          ps.map(x => <PrincipleBadge key={x} p={principle(x)} />)
+                          ps.map(x => <PrincipleBadge key={x} p={principleOf(data, x)} />)
                         ) : (
                           <span className="text-lg font-semibold text-fail">Non ne ricava nulla</span>
                         )}

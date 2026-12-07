@@ -17,6 +17,7 @@ import {
   findResource,
   findTool,
   loadData,
+  principleOf,
   resolve,
   speedFactor,
   summary,
@@ -24,12 +25,11 @@ import {
   type Data,
   type OutcomeType,
   type Player,
-  type Principle,
   type Resource,
   type ResultItem,
 } from "./lib/data";
 import { nextAccident } from "./lib/accidents";
-import { resetOldData, writeLog, type LogEntry } from "./lib/log";
+import { resetOldData, writeLog as saveLog, type LogEntry } from "./lib/log";
 import { useNfc } from "./lib/useNfc";
 import Analysis from "./screens/Analysis";
 import Brewing from "./screens/Brewing";
@@ -131,6 +131,9 @@ export default function App() {
   }, [data]);
 
   const notify = (msg: string) => setToast({ msg, k: Date.now() });
+  // registro pieno: le voci non salvate andrebbero perse in silenzio
+  const writeLog = (e: LogEntry) =>
+    saveLog(e) || notify("Registro pieno: avvisa un master (scaricare e azzerare il registro)");
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(undefined), 3500);
@@ -364,7 +367,7 @@ export default function App() {
       outcome: "analysis",
       result: known
         .map((t) => {
-          const ps = extractable(r, t.id).map((x) => data.principles.find((p) => p.id === x)?.name ?? x);
+          const ps = extractable(r, t.id).map((x) => principleOf(data, x).name);
           return `${t.name}: ${ps.length ? ps.join(", ") : "nulla"}`;
         })
         .join(" · "),
@@ -396,13 +399,7 @@ export default function App() {
       state.s === "analysis" ? data.config.analysis.color : (talent?.color ?? "var(--gold)"),
     ),
   } as CSSProperties;
-  const principle = (id: string): Principle =>
-    data.principles.find((p) => p.id === id) ?? {
-      id,
-      name: id,
-      color: "#9d94ab",
-      type: "",
-    };
+  const principle = (id: string) => principleOf(data, id);
 
   return (
     <main className="relative h-full" style={accent}>

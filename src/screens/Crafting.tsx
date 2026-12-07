@@ -1,7 +1,8 @@
 import Button from "../components/Button";
 import ComponentCard from "../components/ComponentCard";
 import { Glyph, groupPrinciples } from "../components/PrincipleBadge";
-import type { Data, Principle, Resource } from "../lib/data";
+import type { Data, Resource } from "../lib/data";
+import { principleOf } from "../lib/data";
 
 // stato di un riquadro: strumento scelto, risorsa lavorata e principi estratti
 export interface Slot {
@@ -33,8 +34,7 @@ interface Props {
 // lavorazione riuscita compare un nuovo riquadro; quando la scorta basta per
 // almeno un terzetto può passare a comporre i terzetti.
 const Crafting = ({ data, talent, player, slots, max, workMs, onStart }: Props) => {
-  const principle = (id: string): Principle =>
-    data.principles.find(p => p.id === id) ?? { id, name: id, color: "#9d94ab", type: "" };
+  const principle = (id: string) => principleOf(data, id);
   const tool = (id?: string) => data.tools.find(t => t.id === id);
   const resource = (id?: string) => data.resources.find(r => r.id === id);
   const active = slots.findIndex(s => !slotReady(s));

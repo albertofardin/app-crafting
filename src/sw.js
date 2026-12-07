@@ -1,5 +1,5 @@
-// Offline: i dati (data/*.json) arrivano dalla rete se c'è, altrimenti dalla
-// cache; tutto il resto (app, font, immagini) dalla cache, aggiornata in
+// Offline: i dati (data/*.json) arrivano dalla rete se risponde entro 3 s,
+// altrimenti dalla cache; tutto il resto (app, font, immagini) dalla cache, aggiornata in
 // background. All'installazione mette in cache tutti i file elencati in
 // precache.json (generato dalla build): basta un solo avvio online.
 // Il nome della cache cambia a ogni build (lo scrive vite.config.ts): così il
@@ -45,9 +45,14 @@ self.addEventListener("fetch", e => {
     return res;
   });
   const isData = new URL(req.url).pathname.includes("/data/");
+  // Wi-Fi senza internet: la rete non risponde e non fallisce. Dopo 3 s si usa
+  // la copia offline (se non c'è ancora, si aspetta comunque la rete).
+  const slow = new Promise((_, ko) => setTimeout(ko, 3000));
   e.respondWith(
     isData
-      ? fromNet.catch(() => caches.match(req, { ignoreSearch: true }))
+      ? Promise.race([fromNet, slow]).catch(() =>
+          caches.match(req, { ignoreSearch: true }).then(hit => hit ?? fromNet)
+        )
       : caches
           .match(req, { ignoreSearch: true })
           .then(hit => (hit ? (fromNet.catch(() => {}), hit) : fromNet))
