@@ -17,12 +17,13 @@ import {
   findRecipe,
   normalizeTag,
   resolve,
+  toPlayer,
   tripletKey,
   type Data,
   type Rarity,
 } from "./data";
 
-const d = { config, players, resources, tools, principles, talents, accidents } as unknown as Data;
+const d = { config, players: players.map(toPlayer), resources, tools, principles, talents, accidents } as unknown as Data;
 const img = (p: string) => existsSync(`${import.meta.dir}/../../public/${p}`);
 const LEGENDARY = "leggendaria"; // rarità che può dare principi di altri tipi
 const LEVELS = ["1", "2", "3"];
@@ -96,13 +97,17 @@ test("dati coerenti", () => {
     expect(via.length, `principio ${p.id}: si ricava solo con ${via.join(", ") || "nessuno strumento"}`).toBeGreaterThanOrEqual(2);
   }
 
+  // chiavi di players.json scritte giuste (un refuso, es. "velocita", darebbe un valore mancante)
+  const KEYS = ["id", "nome", "nfc", "precisione", "velocità", "analisi", "talenti", "strumenti", "incidenti"];
+  for (const p of players) expect(Object.keys(p).sort(), `players.json, ${p.id}: chiavi`).toEqual([...KEYS].sort());
+
   for (const p of d.players) {
-    for (const k of ["precision", "speed", "focus"] as const)
-      expect(LEVELS, `${p.id}: ${k} deve essere 1, 2 o 3`).toContain(String(p[k]));
-    expect(["0", ...LEVELS], `${p.id}: analysis deve essere da 0 a 3`).toContain(String(p.analysis));
-    expect(Array.isArray(p.talents), `${p.id}: talents deve essere una lista`).toBe(true);
-    expect(Array.isArray(p.tools) && p.tools.length > 0, `${p.id}: tools, almeno uno strumento`).toBe(true);
-    expect(typeof p.accidents, `${p.id}: accidents obbligatorio, true o false`).toBe("boolean");
+    expect(LEVELS, `${p.id}: precisione deve essere 1, 2 o 3`).toContain(String(p.precision));
+    expect(LEVELS, `${p.id}: velocità deve essere 1, 2 o 3`).toContain(String(p.speed));
+    expect(["0", ...LEVELS], `${p.id}: analisi deve essere da 0 a 3`).toContain(String(p.analysis));
+    expect(Array.isArray(p.talents), `${p.id}: talenti deve essere una lista`).toBe(true);
+    expect(Array.isArray(p.tools) && p.tools.length > 0, `${p.id}: strumenti, almeno uno strumento`).toBe(true);
+    expect(typeof p.accidents, `${p.id}: incidenti obbligatorio, true o false`).toBe("boolean");
     for (const a of p.talents) expect(Object.keys(d.talents), `${p.id}: talento ${a}`).toContain(a);
     for (const t of p.tools) expect(toolIds, `${p.id}: strumento ${t}`).toContain(t);
   }
@@ -143,7 +148,7 @@ test("ricette raggiungibili", () => {
 });
 
 test("lavorazione, durata e risoluzione", () => {
-  const p = { ...d.players[0], precision: 1, speed: 1, focus: 1 };
+  const p = { ...d.players[0], precision: 1, speed: 1 };
   const r = d.resources.find(x => d.tools.some(t => extractable(x, t.id).length > 1))!;
   const tool = d.tools.find(t => extractable(r, t.id).length > 1)!.id;
   const n = extractable(r, tool).length;
@@ -167,7 +172,7 @@ test("lavorazione, durata e risoluzione", () => {
   expect(brewingSeconds(d, p, talent, 3)).toBe(Math.round(s * f[1] * (1 + 2 * d.config.extraMixFactor)));
 
   // risoluzione: ogni terzetto è una ricetta (in qualunque ordine) o un maleodorante
-  const ok = () => 0.999; // controllo sempre riuscita (a meno di failChance 100)
+  const ok = () => 0.999; // tiro di precisione sempre riuscito (a meno di failChance 100)
   const recipe = [...t.recipes[0].principles].reverse();
   const ids = d.principles.map(x => x.id);
   const none = ids.flatMap(a => ids.flatMap(b => ids.map(c => [a, b, c]))).find(x => !findRecipe(t, x))!;
@@ -179,7 +184,7 @@ test("lavorazione, durata e risoluzione", () => {
   expect(mix.type).toBe("success");
   expect(mix.items.map(i => i.type)).toEqual(["success", "stinky"]);
   expect(resolve(d, p, talent, [none], ok).type).toBe("stinky");
-  // controllo: un terzetto giusto può andare in cenere, gli altri no
+  // precisione: un terzetto giusto può andare in cenere, gli altri no
   if (d.config.failChance[1] > 0) {
     let k = 0;
     const seq = () => (k++ === 0 ? 0 : 0.999); // il primo tiro fallisce
@@ -188,9 +193,9 @@ test("lavorazione, durata e risoluzione", () => {
     expect(res.items.map(i => [i.type, i.qty])).toEqual([["success", 1], ["failure", 1]]);
     expect(resolve(d, p, talent, [recipe], () => 0).type).toBe("failure");
   }
-  // il maleodorante non tira la controllo
+  // il maleodorante non tira la precisione
   expect(resolve(d, p, talent, [none], () => 0).type).toBe("stinky");
-  expect(resolve(d, { ...p, focus: 3 }, talent, [recipe], () => 0).type).toBe(
+  expect(resolve(d, { ...p, precision: 3 }, talent, [recipe], () => 0).type).toBe(
     d.config.failChance[3] > 0 ? "failure" : "success"
   );
 });

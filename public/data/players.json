@@ -1,50 +1,46 @@
 [
   {
     "id": "warda",
-    "name": "WARDA",
+    "nome": "WARDA",
     "nfc": "warda",
-    "precision": 3,
-    "speed": 3,
-    "focus": 3,
-    "analysis": 3,
-    "talents": ["potions", "ointments", "elixirs"],
-    "tools": ["mortar", "crucible", "alembic"],
-    "accidents": true
+    "precisione": 3,
+    "velocità": 3,
+    "analisi": 3,
+    "talenti": ["potions", "ointments", "elixirs"],
+    "strumenti": ["mortar", "crucible", "alembic"],
+    "incidenti": true
   },
   {
     "id": "comm",
-    "name": "Comm",
+    "nome": "Comm",
     "nfc": "comm",
-    "precision": 1,
-    "speed": 1,
-    "focus": 1,
-    "analysis": 1,
-    "talents": ["potions"],
-    "tools": ["mortar"],
-    "accidents": true
+    "precisione": 1,
+    "velocità": 1,
+    "analisi": 1,
+    "talenti": ["potions"],
+    "strumenti": ["mortar"],
+    "incidenti": true
   },
   {
     "id": "iris",
-    "name": "Iris",
+    "nome": "Iris",
     "nfc": "2816652036",
-    "precision": 1,
-    "speed": 1,
-    "focus": 1,
-    "analysis": 1,
-    "talents": ["potions"],
-    "tools": ["mortar", "alembic"],
-    "accidents": true
+    "precisione": 1,
+    "velocità": 1,
+    "analisi": 1,
+    "talenti": ["potions"],
+    "strumenti": ["mortar", "alembic"],
+    "incidenti": true
   },
   {
     "id": "barrabas",
-    "name": "Barrabas",
+    "nome": "Barrabas",
     "nfc": "3341984242",
-    "precision": 3,
-    "speed": 3,
-    "focus": 3,
-    "analysis": 3,
-    "talents": ["potions", "ointments", "elixirs"],
-    "tools": ["mortar", "crucible", "alembic"],
-    "accidents": true
+    "precisione": 3,
+    "velocità": 3,
+    "analisi": 3,
+    "talenti": ["potions", "ointments", "elixirs"],
+    "strumenti": ["mortar", "crucible", "alembic"],
+    "incidenti": true
   }
 ]

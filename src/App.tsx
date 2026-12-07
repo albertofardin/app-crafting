@@ -264,7 +264,6 @@ export default function App() {
           ],
           precision: state.player.precision,
           speed: state.player.speed,
-          focus: state.player.focus,
           durationSeconds: 0,
           outcome: "wasted",
           result: null,
@@ -330,7 +329,6 @@ export default function App() {
       triplets: st.triplets,
       precision: st.player.precision,
       speed: st.player.speed,
-      focus: st.player.focus,
       durationSeconds: Math.round((Date.now() - st.start) / 1000),
       ...end,
     });
@@ -362,7 +360,6 @@ export default function App() {
       resources: [{ id: r.id, name: r.name, tag }],
       precision: state.player.precision,
       speed: state.player.speed,
-      focus: state.player.focus,
       durationSeconds: Math.round((Date.now() - (state.start ?? Date.now())) / 1000),
       outcome: "analysis",
       result: known
@@ -473,7 +470,7 @@ export default function App() {
           duration={state.duration}
           speed={state.player.speed}
           factor={speedFactor(data, state.player)}
-          focus={state.player.focus}
+          precision={state.player.precision}
           fail={failChance(data, state.player)}
           onDone={finish}
         />

@@ -14,7 +14,7 @@ interface Props {
   duration: number; // secondi
   speed: number;
   factor: number; // moltiplicatore del tempo dato dalla velocità
-  focus: number;
+  precision: number;
   fail: number; // % che un terzetto giusto vada in cenere
   onDone: () => void;
 }
@@ -23,7 +23,7 @@ const FADE = "radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 
 
 // Preparazione: si vedono solo i principi dei terzetti che si mescolano
 // (non le risorse né gli strumenti), il tempo e le statistiche che contano.
-const Brewing = ({ talent, player, triplets, start, duration, speed, factor, focus, fail, onDone }: Props) => {
+const Brewing = ({ talent, player, triplets, start, duration, speed, factor, precision, fail, onDone }: Props) => {
   const [now, setNow] = useState(Date.now());
   const done = useRef(false);
   const elapsed = Math.min(Math.max((now - start) / 1000, 0), duration);
@@ -103,7 +103,7 @@ const Brewing = ({ talent, player, triplets, start, duration, speed, factor, foc
 
       <div className="flex gap-4">
         <StatBadge name="Velocità" level={speed} value={speedLabel(factor)} />
-        <StatBadge name="Controllo" level={focus} value={fail ? `${fail}% cenere` : "nessun rischio"} />
+        <StatBadge name="Precisione" level={precision} value={fail ? `${fail}% cenere` : "nessun rischio"} />
       </div>
       <p className="text-muted">
         Non allontanarti dal laboratorio mentre il composto viene preparato.

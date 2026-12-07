@@ -12,7 +12,7 @@ export interface LogEntry {
   triplets?: string[][]; // terzetti di principi formati dal giocatore
   precision: number;
   speed: number;
-  focus: number;
+  focus?: number; // solo nelle voci vecchie: ora è tutto nella precisione
   durationSeconds: number;
   // wasted = uno strumento non ha ricavato nulla e la risorsa è andata persa
   // analysis = esame di una risorsa (result: i principi rivelati)

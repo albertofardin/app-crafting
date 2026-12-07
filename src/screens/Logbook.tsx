@@ -146,8 +146,8 @@ const Logbook = ({ data, onClose }: { data: Data; onClose: () => void }) => {
                       </span>
                     )}
                   </td>
-                  <td className="whitespace-nowrap text-base text-muted" title="Precisione / Velocità / Controllo">
-                    P{v.precision} · V{v.speed} · C{v.focus}
+                  <td className="whitespace-nowrap text-base text-muted" title="Precisione / Velocità">
+                    P{v.precision} · V{v.speed}
                   </td>
                   <td>
                     <span className={cn("rounded-full border px-3 text-sm font-semibold", OUTCOMES[v.outcome].cls)}>

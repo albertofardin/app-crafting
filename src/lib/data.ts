@@ -39,7 +39,6 @@ export interface Player {
   nfc: string;
   precision: number; // 1, 2 o 3: quantità estratta di ogni principio (config.yield)
   speed: number; // 1, 2 o 3: riduce il tempo di preparazione
-  focus: number; // 1, 2 o 3: controllo, probabilità che un terzetto vada in cenere (config.failChance)
   analysis: number; // 0-3: livello di analisi delle risorse (0 = non sa esaminare)
   talents: string[]; // id dei talenti appresi (potions, ointments, elixirs…)
   tools: string[]; // id degli strumenti che sa usare
@@ -77,7 +76,7 @@ export interface AnalysisLevel {
 
 export interface Config {
   yield: Record<string, [number, number]>; // per livello di precisione: quantità minima e massima di ogni principio
-  failChance: Record<string, number>; // per livello di controllo: % che un terzetto giusto vada in cenere
+  failChance: Record<string, number>; // per livello di precisione: % che un terzetto giusto vada in cenere
   speedFactor: Record<string, number>; // moltiplicatore del tempo per livello di velocità
   extraMixFactor: number; // ogni terzetto oltre il primo aggiunge questa frazione del tempo (0.5 = +50%)
   maxComponents: number;
@@ -138,11 +137,24 @@ const load = async (file: string) => {
   return r.json();
 };
 
+// players.json ha le chiavi in italiano (lo compilano i master); nel codice restano in inglese
+export const toPlayer = (p: Record<string, any>): Player => ({
+  id: p.id,
+  name: p.nome,
+  nfc: p.nfc,
+  precision: p.precisione,
+  speed: p["velocità"],
+  analysis: p.analisi,
+  talents: p.talenti,
+  tools: p.strumenti,
+  accidents: p.incidenti,
+});
+
 export async function loadData(): Promise<Data> {
   const [config, players, resources, tools, principles, talents, accidents] = await Promise.all(
     ["config", "players", "resources", "tools", "principles", "talents", "accidents"].map(load)
   );
-  return { config, players, resources, tools, principles, talents, accidents };
+  return { config, players: players.map(toPlayer), resources, tools, principles, talents, accidents };
 }
 
 export const findPlayer = (d: Data, tag: string) => d.players.find(p => normalizeTag(p.nfc) === tag);
@@ -155,7 +167,7 @@ export const findTool = (d: Data, tag: string) => byTag(d.tools, tag);
 // Livello sconosciuto → valore del livello 1.
 const level = <T>(table: Record<string, T>, lv: number): T => table[lv] ?? table[1];
 export const yieldRange = (d: Data, p: Player) => level(d.config.yield, p.precision);
-export const failChance = (d: Data, p: Player) => level(d.config.failChance, p.focus) ?? 0;
+export const failChance = (d: Data, p: Player) => level(d.config.failChance, p.precision) ?? 0;
 export const speedFactor = (d: Data, p: Player) => level(d.config.speedFactor, p.speed) ?? 1;
 export const analysisLevel = (d: Data, p: Player): AnalysisLevel | undefined =>
   p.analysis > 0 ? (d.config.analysis.levels[p.analysis] ?? d.config.analysis.levels[1]) : undefined;
@@ -216,7 +228,7 @@ export const findRecipe = (t: Talent, ps: readonly string[]) => {
 };
 
 // Esito della preparazione: ogni terzetto è una ricetta del talento o un
-// maleodorante. Per ogni ricetta si tira il controllo: se fallisce quel
+// maleodorante. Per ogni ricetta si tira la precisione: se fallisce quel
 // terzetto va in cenere (gli altri no). I risultati uguali si sommano (×2).
 export function resolve(
   d: Data,

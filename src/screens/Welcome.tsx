@@ -86,13 +86,10 @@ const Welcome = ({ data, player, onChoose, onAnalyze }: Props) => {
       {/* scheda personaggio: livelli e strumenti */}
       <div className="panel flex items-center divide-x divide-white/10 rounded-3xl py-3 duration-700 animate-in fade-in">
         <Stat name="Precisione" level={player.precision}>
-          {yieldLabel(yieldRange(data, player))}
+          {yieldLabel(yieldRange(data, player))} · {fail ? `${fail}% cenere` : "mai cenere"}
         </Stat>
         <Stat name="Velocità" level={player.speed}>
           {speedLabel(speedFactor(data, player))}
-        </Stat>
-        <Stat name="Controllo" level={player.focus}>
-          {fail ? `${fail}% cenere` : "nessun rischio"}
         </Stat>
         <Stat name="Analisi" level={player.analysis}>
           {an ? raritiesLabel(an.rarities) : "non sa esaminare"}

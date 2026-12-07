@@ -24,6 +24,7 @@ import {
   findRecipe,
   formatMinutes,
   principleOf,
+  toPlayer,
   raritiesLabel,
   speedLabel,
   yieldLabel,
@@ -51,7 +52,7 @@ const json = (f: string) =>
   JSON.parse(readFileSync(join(PUBLIC, "data", f), "utf8"));
 const d: Data = {
   config: json("config.json"),
-  players: json("players.json"),
+  players: json("players.json").map(toPlayer),
   resources: json("resources.json"),
   tools: json("tools.json"),
   principles: json("principles.json"),
@@ -151,7 +152,7 @@ function html() {
     [
       "In cenere",
       c.failure,
-      `Il terzetto era una ricetta, ma il tiro di controllo è fallito (rischio: ${pct(c.failChance)}). <b>Va perso solo quel terzetto</b>, gli altri della stessa miscela non ne risentono. La combinazione è giusta: con gli stessi principi si può ritentare.`,
+      `Il terzetto era una ricetta, ma il tiro di precisione è fallito (rischio: ${pct(c.failChance)}). <b>Va perso solo quel terzetto</b>, gli altri della stessa miscela non ne risentono. La combinazione è giusta: con gli stessi principi si può ritentare.`,
     ],
   ].map(
     ([
@@ -170,7 +171,7 @@ function html() {
       <div>
         <h3>Il percorso del giocatore</h3>
         <ol>
-          <li>Avvicina il proprio <b>cartellino personaggio</b> al lettore: compare la <b>scheda</b> con i livelli (precisione, velocità, controllo, analisi, da 1 a 3) e gli <b>strumenti</b> che sa usare.</li>
+          <li>Avvicina il proprio <b>cartellino personaggio</b> al lettore: compare la <b>scheda</b> con i livelli (precisione, velocità, analisi, da 1 a 3) e gli <b>strumenti</b> che sa usare.</li>
           <li>Sceglie <b>${esc(an.name)}</b> (vedi sotto) oppure un <b>talento</b> tra quelli appresi; gli altri compaiono bloccati, per spingere a far crescere il personaggio.</li>
           <li>Prepara da 1 a <b>${c.maxComponents} componenti</b>: per ognuno scansiona uno <b>strumento</b> (solo quelli che sa usare) e poi una <b>risorsa</b>. Dopo ${WORK_MS / 1000} secondi compaiono i <b>principi</b> estratti: tanti principi diversi quanti ne dà la rarità (comune ${c.principlesPerRarity.comune}, non comune ${c.principlesPerRarity["non comune"]}, rara ${c.principlesPerRarity.rara}, leggendaria ${c.principlesPerRarity.leggendaria}), ognuno in <b>più copie secondo la precisione</b>. ${types.map((t) => `Le ${esc(plural(t))} danno ${d.principles.filter((p) => p.type === t && !p.unique).map((p) => esc(p.name)).join(", ")}`).join("; ")}. Le <b>leggendarie</b> danno anche un principio speciale: uno dell'altro tipo, oppure (con un solo strumento) il <b>principio unico</b> del loro tipo (${d.principles.filter((p) => p.unique).map((p) => esc(p.name)).join(", ")}), che serve per le ricette uniche.</li>
           <li>Se lo strumento <b>non ricava nulla</b> la risorsa è persa (nel registro: “sprecata”) e il riquadro si riapre per riprovare.</li>
@@ -183,8 +184,8 @@ function html() {
         <h3>L'esito</h3>
         <ul>
           <li>Ogni terzetto è una <b>ricetta del talento scelto</b> (l'ordine non conta, i doppioni sì) oppure un <b>composto maleodorante</b>. Risultati uguali si sommano (×2, ×3): una miscela può dare più oggetti insieme.</li>
-          <li>Per ogni terzetto giusto si tira il <b>controllo</b>: se fallisce quel terzetto va <b>in cenere</b>, gli altri riescono.</li>
-          <li>La <b>precisione</b> decide quante copie di ogni principio escono da una lavorazione (${levels(c.yield).map((l) => `livello ${l}: ${yieldLabel(c.yield[l])}`).join("; ")}): più copie, meno risorse per una ricetta.</li>
+          <li>Per ogni terzetto giusto si tira la <b>precisione</b>: se fallisce quel terzetto va <b>in cenere</b>, gli altri riescono.</li>
+          <li>La <b>precisione</b> decide quante copie di ogni principio escono da una lavorazione (più copie, meno risorse per una ricetta) e quanti terzetti giusti vanno in cenere (vedi Parametri).</li>
           <li>La <b>velocità</b> accorcia la preparazione; ogni terzetto oltre il primo aggiunge il ${Math.round(c.extraMixFactor * 100)}% del tempo base.</li>
         </ul>
         <h3>${esc(an.name)}</h3>
@@ -212,13 +213,8 @@ function html() {
     `<div class="cols3">
       <div>
         <h3>Precisione</h3>
-        <table><tr><th>Livello</th><th>Copie per principio</th></tr>
-        ${lvls.map((l) => `<tr><td>${l}</td><td>${yieldLabel(c.yield[l])}</td></tr>`).join("")}</table>
-        <h3>Controllo</h3>
-        <table><tr><th>Livello</th><th>Terzetti in cenere</th></tr>
-        ${levels(c.failChance)
-          .map((l) => `<tr><td>${l}</td><td>${c.failChance[l] ? `${c.failChance[l]}%` : "mai"}</td></tr>`)
-          .join("")}</table>
+        <table><tr><th>Livello</th><th>Copie per principio</th><th>Terzetti in cenere</th></tr>
+        ${lvls.map((l) => `<tr><td>${l}</td><td>${yieldLabel(c.yield[l])}</td><td>${c.failChance[l] ? `${c.failChance[l]}%` : "mai"}</td></tr>`).join("")}</table>
       </div>
       <div>
         <h3>${esc(an.name)}: livello di analisi</h3>
@@ -348,7 +344,7 @@ function html() {
           <li>Quando il contatore raggiunge una <b>soglia estratta a caso tra ${A.minBrews} e ${A.maxBrews}</b>, a fine preparazione e <b>prima dei risultati</b> compare un incidente. Poi il contatore riparte da zero con una nuova soglia casuale.</li>
           <li>L'incidente è estratto a caso tra i ${A.list.length} disponibili e <b>non è mai uguale all'ultimo</b> subito dallo stesso personaggio: due giocatori alla stessa preparazione non vedono per forza lo stesso effetto, né lo vedono allo stesso momento.</li>
           <li>Il giocatore legge l'incidente e preme <b>Vedi risultati</b>: prende nota dei risultati e poi <b>subisce la chiamata</b>.</li>
-          <li>Solo i personaggi con <code>"accidents": true</code> in <code>players.json</code> subiscono incidenti; con <code>false</code> sono <b>esonerati</b> (il contatore non avanza). Esonerati ora: ${
+          <li>Solo i personaggi con <code>"incidenti": true</code> in <code>players.json</code> subiscono incidenti; con <code>false</code> sono <b>esonerati</b> (il contatore non avanza). Esonerati ora: ${
             d.players
               .filter((p) => !p.accidents)
               .map((p) => esc(p.name))
