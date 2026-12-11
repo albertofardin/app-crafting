@@ -100,7 +100,7 @@ const Analysis = ({ data, player, level, resource, start, done, onDone, onAgain,
                   return (
                     <div
                       key={t.id}
-                      className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/20 px-3 py-2 duration-500 animate-in fade-in slide-in-from-right-4"
+                      className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/20 px-3 py-2 in-left"
                     >
                       <img src={t.image} alt="" className={`h-12 w-12 ${known ? "" : "opacity-30 grayscale"}`} />
                       <span className="w-36 shrink-0 text-left text-lg font-bold leading-tight" style={{ color: known ? t.color : undefined }}>

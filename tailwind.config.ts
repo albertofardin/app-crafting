@@ -1,5 +1,4 @@
 import type { Config } from "tailwindcss";
-import animate from "tailwindcss-animate";
 
 // colori come variabili CSS con i soli canali RGB (valori in src/index.css):
 // rgb(r g b / a) funziona anche sui Safari vecchi, color-mix() no
@@ -83,5 +82,5 @@ export default {
       },
     },
   },
-  plugins: [animate],
+  plugins: [],
 } satisfies Config;

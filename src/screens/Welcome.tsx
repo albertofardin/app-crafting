@@ -78,13 +78,13 @@ const Welcome = ({ data, player, onChoose, onAnalyze }: Props) => {
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-7 px-12 text-center">
-      <div className="flex flex-col items-center gap-2 duration-700 animate-in fade-in slide-in-from-top-4">
+      <div className="flex flex-col items-center gap-2 in-down [--in-d:700ms]">
         <p className="label">Bentornato</p>
         <h1 className="title text-6xl leading-tight">{player.name}</h1>
       </div>
 
       {/* scheda personaggio: livelli e strumenti */}
-      <div className="panel flex items-center divide-x divide-white/10 rounded-3xl py-3 duration-700 animate-in fade-in">
+      <div className="panel flex items-center divide-x divide-white/10 rounded-3xl py-3 in-fade [--in-d:700ms]">
         <Stat name="Precisione" level={player.precision}>
           {yieldLabel(yieldRange(data, player))} · {fail ? `${fail}% cenere` : "mai cenere"}
         </Stat>
@@ -128,7 +128,7 @@ const Welcome = ({ data, player, onChoose, onAnalyze }: Props) => {
             disabled={!c.ok}
             onClick={c.onClick}
             style={{ "--primary": c.ok ? channels(c.color ?? "var(--gold)") : "var(--muted)", animationDelay: `${i * 120}ms` } as CSSProperties}
-            className={`panel group relative flex w-[21vw] flex-col items-center gap-2 px-4 pb-6 pt-24 transition duration-500 animate-in fade-in slide-in-from-bottom-8 fill-mode-backwards ${
+            className={`panel group relative flex w-[21vw] flex-col items-center gap-2 px-4 pb-6 pt-24 transition duration-500 in-up ${
               c.ok ? "active:scale-95" : "!border-white/10 !bg-white/[0.03]"
             }`}
           >

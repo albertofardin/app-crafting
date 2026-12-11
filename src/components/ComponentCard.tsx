@@ -78,7 +78,7 @@ const ComponentCard = ({ label, active, tool, resource, working, workMs, princip
         <div
           key={tool.id}
           className={cn(
-            "flex w-full items-center rounded-2xl border bg-black/20 text-left duration-500 animate-in fade-in slide-in-from-top-2",
+            "flex w-full items-center rounded-2xl border bg-black/20 text-left in-down",
             compact ? "gap-2 px-2 py-1.5" : "gap-4 px-4 py-2"
           )}
           style={{ borderColor: `${tool.color}66` }}
@@ -103,7 +103,7 @@ const ComponentCard = ({ label, active, tool, resource, working, workMs, princip
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2">
         {resource ? (
           <div key={resource.id} className="flex flex-col items-center gap-2">
-            <div className="relative duration-700 animate-in fade-in zoom-in-75">
+            <div className="relative in-pop [--in-d:700ms]">
               <span className="absolute inset-6 rounded-full blur-3xl" style={{ background: `${rar}40` }} />
               <img
                 src={resource.image}
@@ -121,11 +121,11 @@ const ComponentCard = ({ label, active, tool, resource, working, workMs, princip
           </div>
         ) : wasted ? (
           // lo strumento non ha ricavato nulla: la risorsa è persa, si riprova
-          <div key={wasted.resource.id} className="flex flex-col items-center gap-3 duration-500 animate-in fade-in">
+          <div key={wasted.resource.id} className="flex flex-col items-center gap-3 in-fade">
             <img
               src={wasted.resource.image}
               alt=""
-              className={cn(IMG, "opacity-25 grayscale duration-1000 animate-in zoom-in-110 animate-shake")}
+              className={cn(IMG, "opacity-25 grayscale animate-shake")}
             />
             <p className={cn("font-bold text-fail", compact ? "text-base" : "text-xl")}>{wasted.tool.name}: non ne ricava nulla</p>
             <p className="text-muted">Risorsa perduta: {wasted.resource.name}</p>
@@ -160,7 +160,7 @@ const ComponentCard = ({ label, active, tool, resource, working, workMs, princip
         ) : principles ? (
           <div className={cn("flex", compact ? "gap-3" : "gap-5")}>
             {groupPrinciples(principles).map(({ p, qty }, i) => (
-              <div key={p.id} style={{ animationDelay: `${i * 200}ms` }} className="duration-500 animate-in fade-in zoom-in-50 fill-mode-backwards">
+              <div key={p.id} style={{ animationDelay: `${i * 200}ms` }} className="in-zoom">
                 <PrincipleBadge p={p} qty={qty} />
               </div>
             ))}

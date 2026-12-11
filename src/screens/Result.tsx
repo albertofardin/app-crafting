@@ -70,14 +70,14 @@ const Result = ({ type, items, accident, onAccidentRead, onDone }: Props) => {
           <img
             src={main.outcome.image}
             alt=""
-            className={cn("h-full w-full duration-1000 animate-in zoom-in-50 fade-in", type === "failure" && "grayscale")}
+            className={cn("h-full w-full in-zoom [--in-d:1s]", type === "failure" && "grayscale")}
           />
         </div>
       </div>
 
       {/* testi */}
       <div className="flex max-h-full min-w-0 max-w-[52vw] flex-col items-start gap-4 overflow-y-auto">
-        <span className="rounded-full border border-primary/50 bg-primary/10 px-5 py-1.5 text-sm font-semibold uppercase tracking-[0.25em] text-primary duration-500 animate-in fade-in slide-in-from-top-4">
+        <span className="rounded-full border border-primary/50 bg-primary/10 px-5 py-1.5 text-sm font-semibold uppercase tracking-[0.25em] text-primary in-down">
           {label}
         </span>
 
@@ -86,7 +86,7 @@ const Result = ({ type, items, accident, onAccidentRead, onDone }: Props) => {
             {items.map((it, i) => (
               <li
                 key={`${it.type}-${it.outcome.name}`}
-                className="panel flex items-center gap-4 px-5 py-3 duration-700 animate-in fade-in slide-in-from-right-8 fill-mode-backwards"
+                className="panel flex items-center gap-4 px-5 py-3 in-left [--in-d:700ms]"
                 style={{
                   animationDelay: `${200 + i * 150}ms`,
                   ...(it.type !== "success" ? { "--primary": STYLE[it.type].color } : {}),
@@ -105,11 +105,11 @@ const Result = ({ type, items, accident, onAccidentRead, onDone }: Props) => {
           </ul>
         ) : (
           <>
-            <h1 className="flex items-center gap-4 text-5xl leading-tight duration-700 animate-in fade-in slide-in-from-bottom-4">
+            <h1 className="flex items-center gap-4 text-5xl leading-tight in-up [--in-d:700ms]">
               <span className="title">{main.outcome.name}</span>
               <Qty n={main.qty} className="text-4xl" />
             </h1>
-            <p className="panel px-7 py-4 text-xl leading-relaxed duration-700 animate-in fade-in fill-mode-backwards [animation-delay:300ms]">
+            <p className="panel px-7 py-4 text-xl leading-relaxed in-fade [--in-d:700ms] [animation-delay:300ms]">
               {main.outcome.description}
             </p>
           </>
@@ -118,7 +118,7 @@ const Result = ({ type, items, accident, onAccidentRead, onDone }: Props) => {
         {hints.map(hint => (
           <p
             key={hint.icon}
-            className="flex items-center gap-3 rounded-2xl border bg-black/25 px-5 py-3 text-lg font-semibold duration-700 animate-in fade-in fill-mode-backwards [animation-delay:700ms]"
+            className="flex items-center gap-3 rounded-2xl border bg-black/25 px-5 py-3 text-lg font-semibold in-fade [--in-d:700ms] [animation-delay:700ms]"
             style={{ color: hint.color, borderColor: hint.color }}
           >
             <span className="text-3xl leading-none">{hint.icon}</span>

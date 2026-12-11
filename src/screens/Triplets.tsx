@@ -113,7 +113,7 @@ const Triplets = ({ talent, player, groups, triplets, canAddComponent, seconds, 
               key={k}
               onClick={() => onChange(triplets.filter((_, j) => j !== k))}
               className={cn(
-                "flex items-center gap-2 rounded-full border-2 bg-black/30 px-3 py-2 duration-300 animate-in zoom-in-90",
+                "flex items-center gap-2 rounded-full border-2 bg-black/30 px-3 py-2 in-pop [--in-d:300ms]",
                 t.length < 3 && "border-dashed"
               )}
               style={{ borderColor: color }}

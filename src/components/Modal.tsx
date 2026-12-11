@@ -18,26 +18,17 @@ const Shell = ({
 }) => (
   <DialogPrimitive.Root open={open} onOpenChange={v => !v && onClose()}>
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay
-        className={cn(
-          "fixed inset-0 z-50 bg-black/60 backdrop-blur-sm",
-          "data-[state=open]:animate-in data-[state=closed]:animate-out",
-          "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
-        )}
-      />
-      <DialogPrimitive.Content
-        aria-describedby={undefined}
-        onOpenAutoFocus={e => e.preventDefault()}
-        className={cn(
-          "panel fixed left-1/2 top-1/2 z-50 w-[560px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 p-8 text-center outline-none",
-          "duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out",
-          "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-          "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
-        )}
-      >
-        <DialogPrimitive.Title className="title mb-4 text-2xl">{title}</DialogPrimitive.Title>
-        {children}
-      </DialogPrimitive.Content>
+      {/* contenuto dentro l'overlay e centrato con flex: un translate verrebbe sovrascritto dall'animazione */}
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm in-fade [--in-d:200ms]">
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          onOpenAutoFocus={e => e.preventDefault()}
+          className="panel w-[560px] max-w-[calc(100vw-32px)] p-8 text-center outline-none in-pop [--in-d:200ms]"
+        >
+          <DialogPrimitive.Title className="title mb-4 text-2xl">{title}</DialogPrimitive.Title>
+          {children}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Overlay>
     </DialogPrimitive.Portal>
   </DialogPrimitive.Root>
 );

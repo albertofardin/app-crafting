@@ -96,7 +96,7 @@ const Crafting = ({ data, talent, player, slots, max, workMs, onStart }: Props) 
         {ready ? (
           <>
             {done < max && <p className="text-lg text-muted">Puoi aggiungere altri componenti, oppure</p>}
-            <Button className="text-xl duration-500 animate-in fade-in zoom-in-90" onClick={onStart}>
+            <Button className="text-xl in-pop" onClick={onStart}>
               Componi i terzetti →
             </Button>
           </>

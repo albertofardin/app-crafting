@@ -497,9 +497,11 @@ export default function App() {
       {toast && (
         <div
           key={toast.k}
-          className="panel absolute bottom-8 left-1/2 z-10 -translate-x-1/2 rounded-full !border-fail/60 px-8 py-4 text-xl font-semibold text-fail animate-in fade-in slide-in-from-bottom-4"
+          className="pointer-events-none absolute inset-x-0 bottom-8 z-10 flex justify-center"
         >
-          {toast.msg}
+          <span className="panel rounded-full !border-fail/60 px-8 py-4 text-xl font-semibold text-fail in-up [--in-d:300ms]">
+            {toast.msg}
+          </span>
         </div>
       )}
 

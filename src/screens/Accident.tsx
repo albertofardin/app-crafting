@@ -28,14 +28,14 @@ const Accident = ({ accident, onContinue }: { accident: AccidentData; onContinue
     </div>
 
     <div className="flex max-h-full min-w-0 max-w-[54vw] flex-col items-start gap-4 overflow-y-auto">
-      <span className="rounded-full border border-primary/50 bg-primary/10 px-5 py-1.5 text-sm font-semibold uppercase tracking-[0.25em] text-primary duration-500 animate-in fade-in slide-in-from-top-4">
+      <span className="rounded-full border border-primary/50 bg-primary/10 px-5 py-1.5 text-sm font-semibold uppercase tracking-[0.25em] text-primary in-down">
         Incidente di laboratorio
       </span>
-      <h1 className="title text-5xl leading-tight duration-700 animate-in fade-in slide-in-from-bottom-4">{accident.title}</h1>
-      <p className="panel px-7 py-4 text-xl leading-relaxed duration-700 animate-in fade-in fill-mode-backwards [animation-delay:300ms]">
+      <h1 className="title text-5xl leading-tight in-up [--in-d:700ms]">{accident.title}</h1>
+      <p className="panel px-7 py-4 text-xl leading-relaxed in-fade [--in-d:700ms] [animation-delay:300ms]">
         {accident.text}
       </p>
-      <div className="flex flex-col items-start gap-2 duration-700 animate-in fade-in zoom-in-95 fill-mode-backwards [animation-delay:700ms]">
+      <div className="flex flex-col items-start gap-2 in-pop [--in-d:700ms] [animation-delay:700ms]">
         <p className="text-xl text-muted">Dopo aver preso nota dei risultati subisci la chiamata</p>
         <p className="rounded-2xl border-2 border-primary bg-primary/10 px-7 py-3 font-title text-3xl font-bold tracking-wide text-primary shadow-[0_0_50px_-10px] shadow-primary">
           {accident.call}

@@ -66,6 +66,32 @@ main {
   @apply font-body text-sm font-semibold uppercase tracking-[0.25em] text-muted;
 }
 
+/* entrate: keyframe senza variabili CSS (il WebKit dei vecchi iPad non le risolve nei
+   @keyframes e mostrava l'elemento prima di animarlo); "backwards" applica lo stato
+   iniziale da subito e durante il ritardo. Durata: [--in-d:700ms], ritardo: animation-delay. */
+.in-fade,
+.in-pop,
+.in-zoom,
+.in-down,
+.in-up,
+.in-left {
+  animation-duration: var(--in-d, 500ms);
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  animation-fill-mode: backwards;
+}
+.in-fade { animation-name: in-fade; }
+.in-pop { animation-name: in-pop; }
+.in-zoom { animation-name: in-zoom; }
+.in-down { animation-name: in-down; }
+.in-up { animation-name: in-up; }
+.in-left { animation-name: in-left; }
+@keyframes in-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes in-pop { from { opacity: 0; -webkit-transform: scale(0.85); transform: scale(0.85); } to { opacity: 1; -webkit-transform: none; transform: none; } }
+@keyframes in-zoom { from { opacity: 0; -webkit-transform: scale(0.5); transform: scale(0.5); } to { opacity: 1; -webkit-transform: none; transform: none; } }
+@keyframes in-down { from { opacity: 0; -webkit-transform: translateY(-1rem); transform: translateY(-1rem); } to { opacity: 1; -webkit-transform: none; transform: none; } }
+@keyframes in-up { from { opacity: 0; -webkit-transform: translateY(1.5rem); transform: translateY(1.5rem); } to { opacity: 1; -webkit-transform: none; transform: none; } }
+@keyframes in-left { from { opacity: 0; -webkit-transform: translateX(1.5rem); transform: translateX(1.5rem); } to { opacity: 1; -webkit-transform: none; transform: none; } }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
