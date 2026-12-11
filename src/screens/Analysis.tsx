@@ -128,7 +128,7 @@ const Analysis = ({ data, player, level, resource, start, done, onDone, onAgain,
         {done && (
           <>
             <Button variant="light" className="text-xl" onClick={onClose}>
-              Fine
+              Torna alla scheda
             </Button>
             <Button className="text-xl" onClick={onAgain}>
               Esamina un'altra risorsa

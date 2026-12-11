@@ -16,7 +16,8 @@ export interface LogEntry {
   durationSeconds: number;
   // wasted = uno strumento non ha ricavato nulla e la risorsa è andata persa
   // analysis = esame di una risorsa (result: i principi rivelati)
-  outcome: OutcomeType | "cancelled" | "wasted" | "analysis";
+  // discarded = principi avanzati e lasciati (result: i loro nomi)
+  outcome: OutcomeType | "cancelled" | "wasted" | "analysis" | "discarded";
   result: string | null; // es. "Pozione di Cura ×2 + Composto maleodorante"
   accident?: { id: string; title: string; call: string }; // incidente subito a fine preparazione
 }

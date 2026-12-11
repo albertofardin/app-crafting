@@ -63,7 +63,6 @@ test("dati coerenti", () => {
     for (const r of a.rarities) expect(Object.keys(c.principlesPerRarity), `analysis livello ${lv}: rarità "${r}"`).toContain(r);
   }
   for (const f of Object.values(c.speedFactor)) expect(f > 0 && f <= 1, `speedFactor ${f}: tra 0 e 1`).toBe(true);
-  expect(c.extraMixFactor >= 0, "extraMixFactor: da 0 in su").toBe(true);
   expect(Number.isInteger(c.maxComponents) && c.maxComponents >= 1, "maxComponents: intero da 1 in su").toBe(true);
   expect(img(c.analysis.image), c.analysis.image).toBe(true);
 
@@ -168,7 +167,7 @@ test("lavorazione, durata e risoluzione", () => {
     }
   }
 
-  // durata: minuti × velocità, + extraMixFactor per ogni terzetto oltre il primo
+  // durata: minuti × velocità
   const talent = Object.keys(d.talents)[0];
   const t = d.talents[talent];
   const s = t.minutes * 60;
@@ -176,7 +175,6 @@ test("lavorazione, durata e risoluzione", () => {
   expect([1, 2, 3, 9].map(speed => brewingSeconds(d, { ...p, speed }, talent))).toEqual(
     [f[1], f[2], f[3], f[1]].map(v => Math.round(s * v))
   );
-  expect(brewingSeconds(d, p, talent, 3)).toBe(Math.round(s * f[1] * (1 + 2 * d.config.extraMixFactor)));
 
   // risoluzione: ogni terzetto è una ricetta (in qualunque ordine) o un maleodorante
   const ok = () => 0.999; // tiro di precisione sempre riuscito (a meno di failChance 100)

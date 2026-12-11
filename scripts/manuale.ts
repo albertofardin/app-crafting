@@ -151,7 +151,7 @@ function html() {
     [
       "In cenere",
       c.failure,
-      `Il terzetto era una ricetta, ma il tiro di precisione è fallito (rischio: ${pct(c.failChance)}). <b>Va perso solo quel terzetto</b>, gli altri della stessa miscela non ne risentono. La combinazione è giusta: con gli stessi principi si può ritentare.`,
+      `Il terzetto era una ricetta, ma il tiro di precisione è fallito (rischio: ${pct(c.failChance)}). <b>Va perso quel terzetto</b>; gli avanzi restano disponibili. La combinazione è giusta: con gli stessi principi si può ritentare.`,
     ],
   ].map(
     ([
@@ -174,18 +174,20 @@ function html() {
           <li>Sceglie <b>${esc(an.name)}</b> (vedi sotto) oppure un <b>talento</b> tra quelli appresi; gli altri compaiono bloccati, per spingere a far crescere il personaggio.</li>
           <li>Prepara da 1 a <b>${c.maxComponents} componenti</b>: per ognuno scansiona uno <b>strumento</b> (solo quelli che sa usare) e poi una <b>risorsa</b>. Dopo ${WORK_MS / 1000} secondi compaiono i <b>principi</b> estratti: tanti principi diversi quanti ne dà la rarità (comune ${c.principlesPerRarity.comune}, non comune ${c.principlesPerRarity["non comune"]}, rara ${c.principlesPerRarity.rara}, leggendaria ${c.principlesPerRarity.leggendaria}), ognuno in <b>più copie secondo la precisione</b>. ${types.map((t) => `Le ${esc(plural(t))} danno ${d.principles.filter((p) => p.type === t && !p.unique).map((p) => esc(p.name)).join(", ")}`).join("; ")}. Le <b>leggendarie</b> danno anche un principio speciale: uno dell'altro tipo, oppure (con un solo strumento) il <b>principio unico</b> del loro tipo (${d.principles.filter((p) => p.unique).map((p) => esc(p.name)).join(", ")}), che serve per le ricette uniche.</li>
           <li>Se lo strumento <b>non ricava nulla</b> la risorsa è persa (nel registro: “sprecata”) e il riquadro si riapre per riprovare.</li>
-          <li>Con almeno 3 principi nella scorta: <b>Componi i terzetti</b>. Il giocatore tocca tre principi qualsiasi per formare un terzetto, e ne forma quanti vuole. <b>Nessun suggerimento</b>: l'app non dice quali terzetti sono ricette, e avverte se restano principi inutilizzati (andranno perduti). Fino a qui si può tornare indietro senza perdere le risorse lavorate.</li>
+          <li>Con almeno 3 principi nella scorta: <b>Scegli il terzetto</b>. Il giocatore tocca tre principi qualsiasi: <b>una pozione alla volta</b>. <b>Nessun suggerimento</b>: l'app non dice quali terzetti sono ricette. I principi non scelti <b>restano disponibili</b> per la pozione successiva. Fino a qui si può tornare alla scheda senza perdere le risorse lavorate.</li>
           <li><b>Avvia il miscelatore</b>: parte il tempo di preparazione; si vedono solo i principi, non le risorse. L'esito si scopre alla fine.</li>
+          <li>Il <b>risultato</b> mostra la pozione, i principi usati e quelli ancora disponibili. Il giocatore sceglie: <b>Prepara un'altra pozione</b> con gli avanzi (se ne restano almeno 3), <b>Aggiungi risorse</b> per formare altri terzetti, oppure <b>Scarta e torna alla scheda</b> (gli avanzi si perdono; il registro li annota come “principi scartati”, anche quando si esce con Indietro o per inattività).</li>
         </ol>
         <h3>Maleodorante e cenere</h3>${outcomes[0]}
       </div>
       <div>
         <h3>L'esito</h3>
         <ul>
-          <li>Ogni terzetto è una <b>ricetta del talento scelto</b> (l'ordine non conta, i doppioni sì) oppure un <b>composto maleodorante</b>. Risultati uguali si sommano (×2, ×3): una miscela può dare più oggetti insieme.</li>
-          <li>Per ogni terzetto giusto si tira la <b>precisione</b>: se fallisce quel terzetto va <b>in cenere</b>, gli altri riescono.</li>
+          <li>Il terzetto è una <b>ricetta del talento scelto</b> (l'ordine non conta, i doppioni sì) oppure un <b>composto maleodorante</b>.</li>
+          <li>Se è una ricetta si tira la <b>precisione</b>: se fallisce la pozione va <b>in cenere</b>.</li>
+          <li>Ogni pozione è una preparazione: conta per gli incidenti di laboratorio e ha il suo tempo pieno.</li>
           <li>La <b>precisione</b> decide quante copie di ogni principio escono da una lavorazione (più copie, meno risorse per una ricetta) e quanti terzetti giusti vanno in cenere (vedi Parametri).</li>
-          <li>La <b>velocità</b> accorcia la preparazione; ogni terzetto oltre il primo aggiunge il ${Math.round(c.extraMixFactor * 100)}% del tempo base.</li>
+          <li>La <b>velocità</b> accorcia la preparazione.</li>
         </ul>
         <h3>${esc(an.name)}</h3>
         <ul>
@@ -223,7 +225,7 @@ function html() {
           .join("")}</table>
       </div>
       <div>
-        <h3>Velocità: un terzetto</h3>
+        <h3>Velocità: tempo di una pozione</h3>
         <table><tr><th>Livello</th>${talentIds.map((id) => `<th>${esc(d.talents[id].name)}</th>`).join("")}</tr>
         ${speeds
           .map(
@@ -233,7 +235,6 @@ function html() {
                 .join("")}</tr>`,
           )
           .join("")}</table>
-        <p class="note small" style="margin-top:2mm">Ogni terzetto in più: +${Math.round(c.extraMixFactor * 100)}% del tempo (es. 3 terzetti = ×${1 + 2 * c.extraMixFactor}).</p>
       </div>
     </div>
     <h3>Rarità delle risorse</h3>
@@ -314,9 +315,9 @@ function html() {
       `Talento: ${t.name}`,
       `<div class="talent-head" style="--c:${t.color ?? "#a67c2d"}"><img class="dark" src="${img(t.image)}"/><div>
         <p class="big">${esc(t.description).replace(/\n/g, " ")}</p>
-        <p>Un terzetto: ${levels(c.speedFactor)
+        <p>Una pozione: ${levels(c.speedFactor)
           .map((l) => `${formatMinutes(Math.round(t.minutes * 60 * c.speedFactor[l]))} <small>(velocità ${l})</small>`)
-          .join(" · ")} · +${Math.round(c.extraMixFactor * 100)}% per ogni terzetto in più</p>
+          .join(" · ")}</p>
         <p class="small">${t.recipes.length} ricette · l'ordine dei principi non conta, i doppioni sì · lo conoscono: ${who.join(", ") || "<i>nessuno</i>"}</p>
       </div></div>
       <table class="recipes"><colgroup><col style="width:8mm"><col style="width:12mm"><col style="width:70mm"><col style="width:62mm"><col></colgroup><tr><th>#</th><th></th><th>Principi</th><th>Risultato</th><th>Effetto</th></tr>

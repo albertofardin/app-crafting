@@ -6,6 +6,7 @@ import {
   type CSSProperties,
 } from "react";
 import Embers from "./components/Embers";
+import { groupPrinciples } from "./components/PrincipleBadge";
 import ConfirmModal, { PasswordModal } from "./components/Modal";
 import {
   analysisLevel,
@@ -49,28 +50,42 @@ type Worked = { tool: string; tag: string; r: Resource; principles: string[] };
 type State =
   | { s: "idle" }
   | { s: "welcome"; player: Player }
-  // used: cartellini risorsa già usati in questa ricetta (anche quelli sprecati)
+  // used: cartellini risorsa già usati in questa sessione (anche quelli sprecati);
+  // stock: principi avanzati dalle pozioni precedenti, da usare o scartare
   | {
       s: "crafting";
       player: Player;
       talent: string;
       slots: Slot[];
       used: string[];
-      triplets?: Triplet[]; // presente = schermata di composizione dei terzetti
+      stock: string[];
+      triplet?: Triplet; // presente = schermata di scelta del terzetto
     }
   | {
       s: "brewing";
       player: Player;
       talent: string;
-      comps: Worked[];
-      triplets: string[][]; // terzetti di principi scelti
+      comps: Worked[]; // componenti lavorati per questa pozione
+      triplets: string[][]; // il terzetto scelto (lista per il formato del registro)
+      rest: string[]; // principi avanzati
+      used: string[];
       start: number;
       duration: number;
     }
   // esame di una risorsa: scan assente = in attesa della risorsa
   | { s: "analysis"; player: Player; scan?: { tag: string; r: Resource }; start?: number; done?: boolean }
   // accident: incidente da mostrare prima dei risultati (tolto quando il giocatore lo ha letto)
-  | { s: "result"; talent?: string; type: OutcomeType; items: ResultItem[]; accident?: Accident }
+  | {
+      s: "result";
+      player: Player;
+      talent: string;
+      type: OutcomeType;
+      items: ResultItem[];
+      accident?: Accident;
+      triplet: string[];
+      rest: string[];
+      used: string[];
+    }
   | { s: "admin"; page?: AdminPage };
 
 const IDLE: State = { s: "idle" };
@@ -85,7 +100,8 @@ resetOldData([IN_PROGRESS]);
 const restore = (): State => {
   try {
     const s = JSON.parse(localStorage.getItem(IN_PROGRESS) ?? "null");
-    if ((s?.s === "brewing" && s.triplets) || (s?.s === "result" && s.items))
+    // i salvataggi della versione con più terzetti per miscela (senza avanzi) si scartano
+    if ((s?.s === "brewing" && s.rest) || (s?.s === "result" && s.rest))
       return s;
   } catch {
     // salvataggio illeggibile: si riparte dall'attesa
@@ -162,10 +178,7 @@ export default function App() {
     const touch = () => (lastActivity.current = Date.now());
     window.addEventListener("pointerdown", touch);
     const t = setInterval(() => {
-      if (Date.now() - lastActivity.current > data.config.idleSeconds * 1000) {
-        setConfirm(false);
-        setState(IDLE);
-      }
+      if (Date.now() - lastActivity.current > data.config.idleSeconds * 1000) leave("idle");
     }, 5000);
     return () => {
       window.removeEventListener("pointerdown", touch);
@@ -211,10 +224,10 @@ export default function App() {
       return setState({ ...state, scan: { tag, r }, start: Date.now(), done: false });
     }
     if (state.s === "crafting") {
-      if (state.triplets) return notify("Componi i terzetti e avvia il miscelatore");
+      if (state.triplet) return notify("Scegli il terzetto e avvia il miscelatore");
       const i = state.slots.findIndex((x) => !slotReady(x));
       if (i < 0)
-        return notify(`Hai già ${data.config.maxComponents} componenti: componi i terzetti`);
+        return notify(`Hai già ${data.config.maxComponents} componenti: scegli il terzetto`);
       const slot = state.slots[i];
       if (slot.working) return notify("Attendi la fine della lavorazione");
       const setSlot = (x: Slot, used = state.used) =>
@@ -296,23 +309,20 @@ export default function App() {
     return () => clearTimeout(t);
   }, [state, data]);
 
-  // con almeno un terzetto possibile si passa alla composizione dei terzetti
-  const openTriplets = () => {
-    if (state.s !== "crafting" || pool(state.slots).length < MIN_PRINCIPLES) return;
-    if (state.slots.some((x) => x.working)) return;
-    setState({ ...state, triplets: [] });
-  };
+  // scorta completa: avanzi delle pozioni precedenti, poi i componenti nuovi
+  const fullPool = (st: Extract<State, { s: "crafting" }>) => [...st.stock, ...pool(st.slots)];
 
-  // terzetti completi, come id di principi
-  const chosenTriplets = (st: Extract<State, { s: "crafting" }>) => {
-    const all = pool(st.slots);
-    return (st.triplets ?? []).filter((t) => t.length === 3).map((t) => t.map((i) => all[i]));
+  // con almeno un terzetto possibile si passa alla scelta del terzetto
+  const openTriplets = () => {
+    if (state.s !== "crafting" || fullPool(state).length < MIN_PRINCIPLES) return;
+    if (state.slots.some((x) => x.working)) return;
+    setState({ ...state, triplet: [] });
   };
 
   const startBrewing = () => {
-    if (state.s !== "crafting" || !data || !state.triplets) return;
-    const triplets = chosenTriplets(state);
-    if (!triplets.length || state.triplets.some((t) => t.length < 3)) return;
+    if (state.s !== "crafting" || !data || state.triplet?.length !== 3) return;
+    const all = fullPool(state);
+    const pick = state.triplet;
     setState({
       s: "brewing",
       player: state.player,
@@ -323,10 +333,59 @@ export default function App() {
         r: x.scan!.r,
         principles: x.principles!,
       })),
-      triplets,
+      triplets: [pick.map((i) => all[i])],
+      rest: all.filter((_, i) => !pick.includes(i)),
+      used: state.used,
       start: Date.now(),
-      duration: brewingSeconds(data, state.player, state.talent, triplets.length),
+      duration: brewingSeconds(data, state.player, state.talent),
     });
+  };
+
+  // dopo il risultato: si continua con gli avanzi (altra pozione, oppure prima altre risorse)
+  const continueWith = (st: Extract<State, { s: "result" }>, choose: boolean) =>
+    setState({
+      s: "crafting",
+      player: st.player,
+      talent: st.talent,
+      slots: [{}],
+      used: st.used,
+      stock: st.rest,
+      ...(choose && { triplet: [] }),
+    });
+
+  // uscita: con Indietro / "Esci" si torna alla scheda del personaggio, per inattività
+  // all'attesa. Gli avanzi si perdono e il registro li annota.
+  const leave = (to: "welcome" | "idle" = "welcome") => {
+    const st = state;
+    const lost = st.s === "crafting" ? st.stock : st.s === "brewing" || st.s === "result" ? st.rest : [];
+    if (data && lost.length && "player" in st && "talent" in st)
+      writeLog({
+        date: new Date().toISOString(),
+        player: { id: st.player.id, name: st.player.name },
+        talent: st.talent,
+        resources: [],
+        precision: st.player.precision,
+        speed: st.player.speed,
+        durationSeconds: 0,
+        outcome: "discarded",
+        result: groupPrinciples(lost.map((x) => principleOf(data, x)))
+          .map(({ p, qty }) => (qty > 1 ? `${p.name} ×${qty}` : p.name))
+          .join(", "),
+      });
+    setConfirm(false);
+    setState(to === "welcome" && "player" in st ? { s: "welcome", player: st.player } : IDLE);
+  };
+
+  // Indietro chiede conferma solo se c'è qualcosa da perdere
+  const back = () => {
+    const st = state;
+    const risky =
+      st.s === "brewing" ||
+      (st.s === "analysis" && !!st.scan && !st.done) ||
+      (st.s === "crafting" && (st.stock.length > 0 || st.slots.some((x) => x.scan || x.working)));
+    if (risky) return setConfirm(true);
+    if (st.s === "welcome") return setState(IDLE);
+    leave();
   };
 
   const log = (
@@ -362,7 +421,17 @@ export default function App() {
       ...(accident && { accident: { id: accident.id, title: accident.title, call: accident.call } }),
     });
     setConfirm(false);
-    setState({ s: "result", talent: state.talent, type, items, accident });
+    setState({
+      s: "result",
+      player: state.player,
+      talent: state.talent,
+      type,
+      items,
+      accident,
+      triplet: state.triplets[0],
+      rest: state.rest,
+      used: state.used,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, data]);
 
@@ -394,8 +463,7 @@ export default function App() {
   const cancel = () => {
     if (state.s === "brewing")
       log(state, { outcome: "cancelled", result: null });
-    setConfirm(false);
-    setState(IDLE);
+    leave();
   };
 
   if (error)
@@ -441,6 +509,7 @@ export default function App() {
               talent: a,
               slots: [{}],
               used: [],
+              stock: [],
             })
           }
           onAnalyze={() => setState({ s: "analysis", player: state.player })}
@@ -456,31 +525,36 @@ export default function App() {
           done={state.done}
           onDone={analysisDone}
           onAgain={() => setState({ s: "analysis", player: state.player })}
-          onClose={() => setState(IDLE)}
+          onClose={() => setState({ s: "welcome", player: state.player })}
         />
       )}
-      {state.s === "crafting" && state.triplets && (
+      {state.s === "crafting" && state.triplet && (
         <Triplets
           talent={talent?.name ?? ""}
           player={state.player.name}
-          groups={state.slots.filter(slotReady).map((x) => ({
-            resource: x.scan!.r,
-            principles: x.principles!.map(principle),
-          }))}
-          triplets={state.triplets}
+          groups={[
+            ...(state.stock.length ? [{ label: "Avanzati", principles: state.stock.map(principle) }] : []),
+            ...state.slots.filter(slotReady).map((x) => ({
+              label: x.scan!.r.name,
+              image: x.scan!.r.image,
+              principles: x.principles!.map(principle),
+            })),
+          ]}
+          triplet={state.triplet}
           canAddComponent={state.slots.some((x) => !slotReady(x))}
-          seconds={(n) => brewingSeconds(data, state.player, state.talent, n)}
-          onChange={(triplets) => setState({ ...state, triplets })}
-          onBack={() => setState({ ...state, triplets: undefined })}
+          seconds={brewingSeconds(data, state.player, state.talent)}
+          onChange={(triplet) => setState({ ...state, triplet })}
+          onBack={() => setState({ ...state, triplet: undefined })}
           onStart={startBrewing}
         />
       )}
-      {state.s === "crafting" && !state.triplets && (
+      {state.s === "crafting" && !state.triplet && (
         <Crafting
           data={data}
           talent={talent?.name ?? ""}
           player={state.player.name}
           slots={state.slots}
+          carried={state.stock}
           max={data.config.maxComponents}
           workMs={WORK_MS}
           onStart={openTriplets}
@@ -505,14 +579,18 @@ export default function App() {
           type={state.type}
           items={state.items}
           accident={state.accident}
+          triplet={state.triplet.map(principle)}
+          rest={state.rest.map(principle)}
           onAccidentRead={() => setState({ ...state, accident: undefined })}
-          onDone={() => setState(IDLE)}
+          onAnother={() => continueWith(state, true)}
+          onAddResources={() => continueWith(state, false)}
+          onLeave={() => leave()}
         />
       )}
 
       {state.s !== "idle" && state.s !== "result" && state.s !== "admin" && (
         <button
-          onClick={() => setConfirm(true)}
+          onClick={back}
           className="absolute left-5 top-5 z-10 rounded-full border border-white/10 bg-white/5 px-6 py-2.5 text-lg font-semibold text-fg/80 backdrop-blur transition active:scale-95"
         >
           ← Indietro
@@ -541,13 +619,15 @@ export default function App() {
 
       <ConfirmModal
         open={confirm}
-        title="Abbandonare il laboratorio?"
+        title="Tornare alla scheda?"
         text={
           state.s === "brewing"
-            ? "Il composto sta ancora ribollendo: se te ne vai ora la ricetta andrà perduta, insieme alle risorse."
+            ? `Il composto sta ancora ribollendo: se te ne vai ora la pozione andrà perduta, insieme alle risorse${state.rest.length ? " e ai principi avanzati" : ""}.`
             : state.s === "analysis"
-              ? "Vuoi interrompere l'esame e tornare alla schermata iniziale?"
-              : "Vuoi annullare la ricetta e tornare alla schermata iniziale? Le risorse che hai già lavorato non andranno perse."
+              ? "Vuoi interrompere l'esame e tornare alla scheda del personaggio?"
+              : `Vuoi lasciare questa ricetta e tornare alla scheda del personaggio? Le risorse che hai appena lavorato non andranno perse.${
+                  state.s === "crafting" && state.stock.length ? " I principi avanzati dalle pozioni precedenti invece sì." : ""
+                }`
         }
         cancelLabel="Resta"
         confirmLabel="Abbandona"

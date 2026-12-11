@@ -25,6 +25,7 @@ interface Props {
   talent: string;
   player: string;
   slots: Slot[];
+  carried: string[]; // principi avanzati dalle pozioni precedenti
   max: number; // massimo dei componenti
   workMs: number;
   onStart: () => void;
@@ -32,13 +33,13 @@ interface Props {
 
 // Componenti: il giocatore ne lavora quanti ne vuole (fino a max). Dopo ogni
 // lavorazione riuscita compare un nuovo riquadro; quando la scorta basta per
-// almeno un terzetto può passare a comporre i terzetti.
-const Crafting = ({ data, talent, player, slots, max, workMs, onStart }: Props) => {
+// almeno un terzetto può passare a scegliere il terzetto (insieme agli avanzi).
+const Crafting = ({ data, talent, player, slots, carried, max, workMs, onStart }: Props) => {
   const principle = (id: string) => principleOf(data, id);
   const tool = (id?: string) => data.tools.find(t => t.id === id);
   const resource = (id?: string) => data.resources.find(r => r.id === id);
   const active = slots.findIndex(s => !slotReady(s));
-  const stock = pool(slots);
+  const stock = [...carried, ...pool(slots)];
   const busy = slots.some(s => s.working);
   const ready = stock.length >= MIN_PRINCIPLES && !busy;
   const compact = slots.length >= 3;
@@ -97,7 +98,7 @@ const Crafting = ({ data, talent, player, slots, max, workMs, onStart }: Props) 
           <>
             {done < max && <p className="text-lg text-muted">Puoi aggiungere altri componenti, oppure</p>}
             <Button className="text-xl in-pop" onClick={onStart}>
-              Componi i terzetti →
+              Scegli il terzetto →
             </Button>
           </>
         ) : (

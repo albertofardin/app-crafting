@@ -79,7 +79,6 @@ export interface Config {
   yield: Record<string, [number, number]>; // per livello di precisione: quantità minima e massima di ogni principio
   failChance: Record<string, number>; // per livello di precisione: % che un terzetto giusto vada in cenere
   speedFactor: Record<string, number>; // moltiplicatore del tempo per livello di velocità
-  extraMixFactor: number; // ogni terzetto oltre il primo aggiunge questa frazione del tempo (0.5 = +50%)
   maxComponents: number;
   principlesPerRarity: Record<Rarity, number>; // quanti principi diversi dà una risorsa con uno strumento
   analysis: {
@@ -226,12 +225,9 @@ export function extract(d: Data, p: Player, r: Resource, tool: string, rnd = Mat
   return extractable(r, tool).flatMap(x => Array<string>(min + Math.floor(rnd() * (max - min + 1))).fill(x));
 }
 
-// Durata di una preparazione in secondi: minuti del talento × velocità, più
-// extraMixFactor del tempo per ogni terzetto oltre il primo.
-export const brewingSeconds = (d: Data, p: Player, talent: string, triplets = 1) =>
-  Math.round(
-    d.talents[talent].minutes * 60 * speedFactor(d, p) * (1 + d.config.extraMixFactor * Math.max(triplets - 1, 0))
-  );
+// Durata di una preparazione (una pozione, un terzetto) in secondi: minuti del talento × velocità.
+export const brewingSeconds = (d: Data, p: Player, talent: string) =>
+  Math.round(d.talents[talent].minutes * 60 * speedFactor(d, p));
 
 // bonus della velocità: "tempo normale", "−25% tempo", "−50% tempo"
 export const speedLabel = (factor: number) =>

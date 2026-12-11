@@ -14,6 +14,7 @@ const OUTCOMES: Record<LogOutcome, { label: string; entry: string; cls: string }
   failure: { label: "In cenere", entry: "In cenere", cls: "text-fail border-fail/60" },
   cancelled: { label: "Annullate", entry: "Annullata", cls: "text-muted border-border" },
   wasted: { label: "Sprecate", entry: "Risorsa sprecata", cls: "text-fail/80 border-fail/40" },
+  discarded: { label: "Scartati", entry: "Principi scartati", cls: "text-fail/80 border-fail/40" },
   analysis: { label: "Analisi", entry: "Analisi", cls: "text-[#5fd8c4] border-[#5fd8c4]/60" },
 };
 

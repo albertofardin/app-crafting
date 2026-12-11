@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import Button from "../components/Button";
-import type { Accident as AccidentData, OutcomeType, ResultItem } from "../lib/data";
+import { Glyph, groupPrinciples } from "../components/PrincipleBadge";
+import type { Accident as AccidentData, OutcomeType, Principle, ResultItem } from "../lib/data";
 import Accident from "./Accident";
 import { cn } from "../lib/cn";
 
@@ -21,39 +22,56 @@ const HINT = {
   stinky: {
     icon: "⊘",
     color: "rgb(var(--toxic))",
-    text: "I terzetti senza ricetta daranno sempre un composto maleodorante: per ottenere altro cambia principi.",
+    text: "Questo terzetto non è una ricetta: darà sempre un composto maleodorante. Per ottenere altro cambia principi.",
   },
 };
 
-const Qty = ({ n, className }: { n: number; className?: string }) =>
-  n > 1 ? (
-    <span className={cn("shrink-0 rounded-full bg-primary px-3 font-body font-extrabold text-bg", className)}>×{n}</span>
-  ) : null;
+// fila di principi: il terzetto usato oppure gli avanzi (raggruppati, ×N)
+const Row = ({ label, ps, empty }: { label: string; ps: Principle[]; empty?: string }) => (
+  <div className="flex flex-wrap items-center gap-2">
+    <span className="label mr-1">{label}</span>
+    {ps.length ? (
+      groupPrinciples(ps).map(({ p, qty }) => (
+        <span key={p.id} className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/30 py-1 pl-1.5 pr-3">
+          <Glyph p={p} className="h-7 w-7" />
+          <span className="font-semibold" style={{ color: p.color }}>
+            {p.name}
+          </span>
+          {qty > 1 && <span className="font-extrabold text-fg/80">×{qty}</span>}
+        </span>
+      ))
+    ) : (
+      <span className="text-muted">{empty}</span>
+    )}
+  </div>
+);
 
 interface Props {
   type: OutcomeType;
   items: ResultItem[];
-  accident?: AccidentData; // se presente, si mostra prima dei risultati
+  accident?: AccidentData; // se presente, si mostra prima del risultato
+  triplet: Principle[]; // principi usati
+  rest: Principle[]; // principi avanzati
   onAccidentRead: () => void;
-  onDone: () => void;
+  onAnother: () => void; // altra pozione con gli avanzi
+  onAddResources: () => void; // altre risorse, poi un'altra pozione
+  onLeave: () => void; // scarta gli avanzi ed esce
 }
 
-// Risultato, impaginato in orizzontale per il tablet: a sinistra l'immagine del
-// risultato principale, a destra i testi. Con più risultati (altre ricette o
-// maleodoranti della stessa miscela) a destra c'è l'elenco, uno per riga.
-const Result = ({ type, items, accident, onAccidentRead, onDone }: Props) => {
+// Risultato di una pozione, impaginato in orizzontale per il tablet: a sinistra
+// l'immagine, a destra il nome, i principi usati, quelli avanzati e cosa fare dopo.
+const Result = ({ type, items, accident, triplet, rest, onAccidentRead, onAnother, onAddResources, onLeave }: Props) => {
   if (accident) return <Accident accident={accident} onContinue={onAccidentRead} />;
   const { label, color } = STYLE[type];
   const main = items[0];
-  const list = items.length > 1;
-  const hints = (["failure", "stinky"] as const).filter(t => items.some(i => i.type === t)).map(t => HINT[t]);
+  const hint = type === "success" ? undefined : HINT[type];
   return (
     <div
-      className="flex h-full items-center justify-center gap-14 px-16 py-8"
+      className="flex h-full items-center justify-center gap-12 px-14 py-6"
       style={color ? ({ "--primary": color } as CSSProperties) : undefined}
     >
       {/* immagine */}
-      <div className={cn("relative flex h-[46vh] w-[46vh] shrink-0 items-center justify-center", type === "failure" && "animate-shake")}>
+      <div className={cn("relative flex h-[36vh] w-[36vh] shrink-0 items-center justify-center", type === "failure" && "animate-shake")}>
         {type === "success" && (
           // raggi di luce che ruotano dietro al risultato
           <span
@@ -76,59 +94,43 @@ const Result = ({ type, items, accident, onAccidentRead, onDone }: Props) => {
       </div>
 
       {/* testi */}
-      <div className="flex max-h-full min-w-0 max-w-[52vw] flex-col items-start gap-4 overflow-y-auto">
+      <div className="flex max-h-full min-w-0 max-w-[54vw] flex-col items-start gap-3 overflow-y-auto">
         <span className="rounded-full border border-primary/50 bg-primary/10 px-5 py-1.5 text-sm font-semibold uppercase tracking-[0.25em] text-primary in-down">
           {label}
         </span>
+        <h1 className="title text-4xl leading-tight in-up [--in-d:700ms]">{main.outcome.name}</h1>
+        <p className="panel px-6 py-3 text-lg leading-snug in-fade [--in-d:700ms] [animation-delay:300ms]">
+          {main.outcome.description}
+        </p>
 
-        {list ? (
-          <ul className="flex w-full flex-col gap-3">
-            {items.map((it, i) => (
-              <li
-                key={`${it.type}-${it.outcome.name}`}
-                className="panel flex items-center gap-4 px-5 py-3 in-left [--in-d:700ms]"
-                style={{
-                  animationDelay: `${200 + i * 150}ms`,
-                  ...(it.type !== "success" ? { "--primary": STYLE[it.type].color } : {}),
-                } as CSSProperties}
-              >
-                <img src={it.outcome.image} alt="" className="h-20 w-20 shrink-0" />
-                <div className="flex min-w-0 flex-col gap-1">
-                  <span className="flex items-center gap-3">
-                    <span className="title text-2xl leading-tight">{it.outcome.name}</span>
-                    <Qty n={it.qty} className="text-lg" />
-                  </span>
-                  <span className="line-clamp-2 text-lg leading-snug text-fg/80">{it.outcome.description}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <>
-            <h1 className="flex items-center gap-4 text-5xl leading-tight in-up [--in-d:700ms]">
-              <span className="title">{main.outcome.name}</span>
-              <Qty n={main.qty} className="text-4xl" />
-            </h1>
-            <p className="panel px-7 py-4 text-xl leading-relaxed in-fade [--in-d:700ms] [animation-delay:300ms]">
-              {main.outcome.description}
-            </p>
-          </>
-        )}
-
-        {hints.map(hint => (
+        {hint && (
           <p
-            key={hint.icon}
-            className="flex items-center gap-3 rounded-2xl border bg-black/25 px-5 py-3 text-lg font-semibold in-fade [--in-d:700ms] [animation-delay:700ms]"
+            className="flex items-center gap-3 rounded-2xl border bg-black/25 px-5 py-2 text-base font-semibold in-fade [--in-d:700ms] [animation-delay:500ms]"
             style={{ color: hint.color, borderColor: hint.color }}
           >
             <span className="text-3xl leading-none">{hint.icon}</span>
             <span>{hint.text}</span>
           </p>
-        ))}
+        )}
 
-        <Button className="text-xl" onClick={onDone}>
-          Torna al laboratorio
-        </Button>
+        <div className="flex flex-col gap-2 in-fade [--in-d:700ms] [animation-delay:700ms]">
+          <Row label="Principi usati" ps={triplet} />
+          <Row label="Ancora disponibili" ps={rest} empty="nessuno" />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 pt-1 [&>button]:px-6 [&>button]:py-2.5 [&>button]:text-lg">
+          {rest.length >= 3 && (
+            <Button onClick={onAnother}>
+              Prepara un'altra pozione
+            </Button>
+          )}
+          <Button variant={rest.length >= 3 ? "light" : "bold"} onClick={onAddResources}>
+            {rest.length ? "Aggiungi risorse" : "Continua con altre risorse"}
+          </Button>
+          <Button variant={rest.length ? "danger" : "light"} onClick={onLeave}>
+            {rest.length ? "Scarta e torna alla scheda" : "Torna alla scheda"}
+          </Button>
+        </div>
       </div>
     </div>
   );
