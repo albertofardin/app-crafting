@@ -62,19 +62,19 @@ export default ConfirmModal;
 // Il componente viene smontato alla chiusura: campo ed errore ripartono vuoti.
 export const PasswordModal = ({
   open,
-  password,
+  check,
   onSuccess,
   onClose,
 }: {
   open: boolean;
-  password: string;
+  check: (value: string) => boolean;
   onSuccess: () => void;
   onClose: () => void;
 }) => {
   const [value, setValue] = useState("");
   const [error, setError] = useState(false);
   const submit = () => {
-    if (value === password) return onSuccess();
+    if (check(value)) return onSuccess();
     setError(true);
     setValue("");
   };
@@ -86,7 +86,7 @@ export const PasswordModal = ({
           submit();
         }}
       >
-        <p className="mb-4 text-muted">Riservato ai master: inserisci la parola d'accesso.</p>
+        <p className="mb-4 text-muted">Riservato ai master: inserisci la parola d'accesso o avvicina il tuo badge master.</p>
         <input
           type="password"
           autoFocus

@@ -91,7 +91,7 @@ export interface Config {
   idleSeconds: number;
   stinky: Outcome;
   failure: Outcome;
-  logPassword: string;
+  logPasswords: string[]; // parole d'accesso del registro e UID dei badge master
 }
 
 // incidente di laboratorio (accidents.json): racconto + chiamata da subire
@@ -156,6 +156,10 @@ export async function loadData(): Promise<Data> {
   );
   return { config, players: players.map(toPlayer), resources, tools, principles, talents, accidents };
 }
+
+// confronto come per i cartellini: un badge letto in formato diverso (04:A2… / 04a2…) vale lo stesso
+export const isMasterKey = (d: Data, s: string) =>
+  !!normalizeTag(s) && d.config.logPasswords.some(p => normalizeTag(p) === normalizeTag(s));
 
 export const findPlayer = (d: Data, tag: string) => d.players.find(p => normalizeTag(p.nfc) === tag);
 

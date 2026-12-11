@@ -14,6 +14,7 @@ import {
   extractable,
   failChance,
   findPlayer,
+  isMasterKey,
   findResource,
   findTool,
   loadData,
@@ -170,7 +171,14 @@ export default function App() {
     };
   }, [state, data]);
 
+  const openLogbook = () => {
+    setPassword(false);
+    setState({ s: "logbook" });
+  };
+
   useNfc((tag) => {
+    // badge master letto senza passare dal campo (Web NFC, o campo senza focus)
+    if (data && password && isMasterKey(data, tag)) return openLogbook();
     if (!data || confirm || password || state.s === "logbook") return;
     lastActivity.current = Date.now();
     const player = findPlayer(data, tag);
@@ -508,12 +516,9 @@ export default function App() {
       {password && (
         <PasswordModal
           open
-          password={data.config.logPassword}
+          check={(v) => isMasterKey(data, v)}
           onClose={() => setPassword(false)}
-          onSuccess={() => {
-            setPassword(false);
-            setState({ s: "logbook" });
-          }}
+          onSuccess={openLogbook}
         />
       )}
 

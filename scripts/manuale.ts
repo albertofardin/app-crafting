@@ -116,7 +116,6 @@ const RARITY: Record<string, string> = {
 };
 const rarity = (r: string) =>
   `<span class="chip" style="--c:${RARITY[r] ?? "#888"}">${esc(r)}</span>`;
-const tag = (s: string) => `<code>${esc(s)}</code>`;
 const levels = (o: Record<string, unknown>) => Object.keys(o).sort();
 
 function html() {
@@ -196,7 +195,7 @@ function html() {
         <h3>Per i master</h3>
         <ul>
           <li>Il tablet torna da solo all'attesa dopo ${c.idleSeconds} secondi di inattività (non durante la preparazione); una preparazione in corso sopravvive al ricaricamento della pagina.</li>
-          <li>Il <b>registro</b> (pulsante in basso a destra nella schermata di attesa, password ${tag(c.logPassword)}) elenca preparazioni ed esami: data, giocatore, talento, risorse con il loro cartellino, terzetti, esito.</li>
+          <li>Il <b>registro</b> (pulsante in basso a destra nella schermata di attesa, parola d'accesso o badge master) elenca preparazioni ed esami: data, giocatore, talento, risorse con il loro cartellino, terzetti, esito.</li>
           <li>I dati stanno in <code>public/data/*.json</code>; dopo averli modificati: <code>bun run check-data</code>, poi <code>bun run manuale</code> per rigenerare questo documento.</li>
         </ul>
         <div style="margin-top:3mm">${outcomes[1]}</div>

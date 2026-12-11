@@ -40,10 +40,15 @@ test("dati coerenti", () => {
   for (const p of d.principles)
     expect(d.resources.map(r => r.type), `principio ${p.id}: type "${p.type}" non è un tipo di risorsa`).toContain(p.type);
 
-  const tags = [...d.players.map(p => p.nfc), ...d.resources.flatMap(r => r.nfc), ...d.tools.flatMap(t => t.nfc)].map(
+  // le parole d'accesso del registro valgono anche come badge master: niente doppioni con i cartellini
+  const keys = d.config.logPasswords;
+  expect(Array.isArray(keys) && keys.length > 0, "config.logPasswords: almeno una parola d'accesso").toBe(true);
+  for (const k of keys)
+    expect(normalizeTag(k).length, `config.logPasswords "${k}": almeno 3 lettere o cifre`).toBeGreaterThanOrEqual(3);
+  const tags = [...d.players.map(p => p.nfc), ...d.resources.flatMap(r => r.nfc), ...d.tools.flatMap(t => t.nfc), ...keys].map(
     normalizeTag
   );
-  expect(new Set(tags).size, "UID NFC duplicati").toBe(tags.length);
+  expect(new Set(tags).size, "UID NFC duplicati (cartellini e logPasswords)").toBe(tags.length);
 
   // config
   const c = d.config;

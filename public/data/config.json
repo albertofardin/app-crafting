@@ -32,5 +32,5 @@
     "description": "La combinazione era giusta, ma ti è sfuggita di mano: la miscela si è rappresa in cenere ed è andata perduta.",
     "image": "images/risultati/fallimento.png"
   },
-  "logPassword": "admin"
+  "logPasswords": ["admin"]
 }
