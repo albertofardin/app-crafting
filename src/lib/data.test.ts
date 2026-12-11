@@ -8,13 +8,15 @@ import principles from "../../public/data/principles.json";
 import resources from "../../public/data/resources.json";
 import talents from "../../public/data/talents.json";
 import tools from "../../public/data/tools.json";
-import { existsSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { rollAccident, type Counter } from "./accidents";
+import { toJson } from "./edits";
 import {
   brewingSeconds,
   extract,
   extractable,
   findRecipe,
+  fromPlayer,
   normalizeTag,
   resolve,
   toPlayer,
@@ -41,14 +43,14 @@ test("dati coerenti", () => {
     expect(d.resources.map(r => r.type), `principio ${p.id}: type "${p.type}" non è un tipo di risorsa`).toContain(p.type);
 
   // le parole d'accesso del registro valgono anche come badge master: niente doppioni con i cartellini
-  const keys = d.config.logPasswords;
-  expect(Array.isArray(keys) && keys.length > 0, "config.logPasswords: almeno una parola d'accesso").toBe(true);
+  const keys = d.config.adminPasswords;
+  expect(Array.isArray(keys) && keys.length > 0, "config.adminPasswords: almeno una parola d'accesso").toBe(true);
   for (const k of keys)
-    expect(normalizeTag(k).length, `config.logPasswords "${k}": almeno 3 lettere o cifre`).toBeGreaterThanOrEqual(3);
+    expect(normalizeTag(k).length, `config.adminPasswords "${k}": almeno 3 lettere o cifre`).toBeGreaterThanOrEqual(3);
   const tags = [...d.players.map(p => p.nfc), ...d.resources.flatMap(r => r.nfc), ...d.tools.flatMap(t => t.nfc), ...keys].map(
     normalizeTag
   );
-  expect(new Set(tags).size, "UID NFC duplicati (cartellini e logPasswords)").toBe(tags.length);
+  expect(new Set(tags).size, "UID NFC duplicati (cartellini e adminPasswords)").toBe(tags.length);
 
   // config
   const c = d.config;
@@ -109,7 +111,7 @@ test("dati coerenti", () => {
   for (const p of d.players) {
     expect(LEVELS, `${p.id}: precisione deve essere 1, 2 o 3`).toContain(String(p.precision));
     expect(LEVELS, `${p.id}: velocità deve essere 1, 2 o 3`).toContain(String(p.speed));
-    expect(["0", ...LEVELS], `${p.id}: analisi deve essere da 0 a 3`).toContain(String(p.analysis));
+    expect(LEVELS, `${p.id}: analisi deve essere 1, 2 o 3`).toContain(String(p.analysis));
     expect(Array.isArray(p.talents), `${p.id}: talenti deve essere una lista`).toBe(true);
     expect(Array.isArray(p.tools) && p.tools.length > 0, `${p.id}: strumenti, almeno uno strumento`).toBe(true);
     expect(typeof p.accidents, `${p.id}: incidenti obbligatorio, true o false`).toBe("boolean");
@@ -232,4 +234,14 @@ test("incidenti", () => {
     }
     c = r.counter;
   }
+});
+
+// pagina admin: i JSON esportati devono avere lo stesso formato dei file del repo
+// (nel diff solo le modifiche vere) e i personaggi tornare con le chiavi italiane
+test("esportazione dei JSON dalla pagina admin", () => {
+  for (const f of ["players", "resources", "tools"]) {
+    const text = readFileSync(`${import.meta.dir}/../../public/data/${f}.json`, "utf8");
+    expect(toJson(JSON.parse(text)), `${f}.json: formato diverso da quello esportato`).toBe(text);
+  }
+  expect(d.players.map(fromPlayer)).toEqual(players);
 });

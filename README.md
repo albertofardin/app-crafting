@@ -15,13 +15,13 @@ bun run manuale    # rigenera il manuale PDF per i master (manuale/Manuale Alchi
 
 | File | Contenuto |
 |---|---|
-| `public/data/players.json` | `id`, `nome`, `nfc` (UID del cartellino); livelli da 1 a 3: `precisione` (quante copie di ogni principio escono da una lavorazione e rischio che un terzetto vada in cenere), `velocità` (riduce i tempi); `analisi` (0-3, 0 = non sa esaminare: rarità esaminabili e durata dell'esame); `strumenti`: strumenti che sa usare, es. `["mortar", "alembic"]` (gli altri vengono rifiutati con un avviso); `talenti`: talenti appresi, es. `["potions", "elixirs"]` (gli altri compaiono bloccati); `incidenti` (obbligatorio, `true` / `false`): se il personaggio subisce gli incidenti di laboratorio (`false` = esonerato) |
+| `public/data/players.json` | `id`, `nome`, `nfc` (UID del cartellino); livelli da 1 a 3: `precisione` (quante copie di ogni principio escono da una lavorazione e rischio che un terzetto vada in cenere), `velocità` (riduce i tempi); `analisi` (rarità esaminabili e durata dell'esame); tutti i livelli valgono 1 per un personaggio nuovo; `strumenti`: strumenti che sa usare, es. `["mortar", "alembic"]` (gli altri vengono rifiutati con un avviso); `talenti`: talenti appresi, es. `["potions", "elixirs"]` (gli altri compaiono bloccati); `incidenti` (obbligatorio, `true` / `false`): se il personaggio subisce gli incidenti di laboratorio (`false` = esonerato) |
 | `public/data/resources.json` | 12 risorse: `nfc` è una lista (più copie fisiche dello stesso cartellino), `type`: vegetale / animale, `rarity`: comune / non comune / rara / leggendaria, `principles`: per ogni strumento i principi **diversi** estratti (l'ordine non conta; `[]` = lo strumento non ne ricava nulla) |
 | `public/data/tools.json` | i 3 strumenti: `nfc`, `name`, `verb` ("triturare"), `working` ("Triturando", durante la lavorazione), `color`, `image` |
 | `public/data/principles.json` | i 10 principi: `id`, `name`, `color`, `type` (il tipo di risorsa da cui si ricava: `vegetale` o `animale`), `unique: true` per i principi unici (Quintessenza per le vegetali, Azoth per le animali), che si ricavano solo da una leggendaria del loro tipo (il simbolo è disegnato nel codice, in `src/components/PrincipleBadge.tsx`) |
 | `public/data/talents.json` | per ogni talento (`potions`, `ointments`, `elixirs`): `name`, `image` di default, `color` (accento dell'app mentre si pratica quell'arte, es. `"#ff4d6d"`), `minutes` (tempo di preparazione di un terzetto a velocità 1), `recipes`: ognuna con `principles`, un **terzetto** di principi (ordine indifferente, doppioni ammessi, es. `["earth", "earth", "salt"]`), `name`, `description` e `image` facoltativa |
 | `public/data/accidents.json` | incidenti di laboratorio: `minBrews` e `maxBrews` (l'incidente arriva a una preparazione estratta a caso in questo intervallo, per personaggio) e `list` con `id`, `title`, `text` (cosa legge il giocatore) e `call` (la chiamata da subire, es. `"CONFUSIONE! per 10 minuti"`) |
-| `public/data/config.json` | `yield`: copie di ogni principio per livello di precisione, intervallo `[min, max]` (1 / 1-2 / 2); `failChance`: % di terzetti in cenere per livello di precisione (15 / 5 / 0); `speedFactor`: moltiplicatore dei tempi per livello di velocità (1 = tempo normale, 0.75 = −25% tempo, 0.5 = −50% tempo); `extraMixFactor`: tempo in più per ogni terzetto oltre il primo (0.5 = +50%); `maxComponents`: componenti massimi per preparazione (4); `principlesPerRarity`: quanti principi diversi dà una risorsa (1 / 2 / 3 / 3); `analysis`: nome, descrizione, immagine e colore del pulsante Esamina e, per ogni livello di analisi, `seconds` (durata dell'esame) e `rarities` (rarità esaminabili); `idleSeconds` prima del ritorno all'attesa; testi di `stinky` (maleodorante) e `failure` (miscela in cenere); `logPasswords`: lista delle parole d'accesso del registro e degli UID dei badge master (es. `["admin", "04:A2:3B:1C"]`) |
+| `public/data/config.json` | `yield`: copie di ogni principio per livello di precisione, intervallo `[min, max]` (1 / 1-2 / 2); `failChance`: % di terzetti in cenere per livello di precisione (15 / 5 / 0); `speedFactor`: moltiplicatore dei tempi per livello di velocità (1 = tempo normale, 0.75 = −25% tempo, 0.5 = −50% tempo); `extraMixFactor`: tempo in più per ogni terzetto oltre il primo (0.5 = +50%); `maxComponents`: componenti massimi per preparazione (4); `principlesPerRarity`: quanti principi diversi dà una risorsa (1 / 2 / 3 / 3); `analysis`: nome, descrizione, immagine e colore del pulsante Esamina e, per ogni livello di analisi, `seconds` (durata dell'esame) e `rarities` (rarità esaminabili); `idleSeconds` prima del ritorno all'attesa; testi di `stinky` (maleodorante) e `failure` (miscela in cenere); `adminPasswords`: lista delle parole d'accesso dell'area master e degli UID dei badge master (es. `["admin", "04:A2:3B:1C"]`) |
 
 Tempo di preparazione = `minutes` del talento × `speedFactor` del giocatore × (1 + `extraMixFactor` × terzetti oltre il primo). Per un terzetto, con i valori attuali:
 
@@ -44,7 +44,7 @@ Immagini in `public/images/`: PNG quadrati con sfondo trasparente, consigliati 5
 5. **Avvia il miscelatore**: durante la preparazione si vedono solo i principi dei terzetti (non risorse né strumenti), il tempo, la velocità e la precisione.
 6. **Esito**: ogni terzetto è una ricetta del talento scelto oppure un **composto maleodorante** (sempre, qualunque siano i livelli). Per ogni ricetta si tira la **precisione** (`failChance`): se fallisce quel terzetto va **in cenere**, gli altri riescono. Risultati uguali si sommano (es. "Pozione di Cura ×2").
 
-**Esamina**: il giocatore avvicina solo la risorsa, che non si consuma. Dopo la durata del suo livello di analisi vede, per ogni strumento che sa usare, quali principi se ne ricavano (non le quantità); gli strumenti che non conosce restano bloccati. Una risorsa di rarità troppo alta viene rifiutata ("Non sai ancora esaminare una risorsa rara"). Livelli attuali: 1 = 60 s, solo comuni; 2 = 30 s, fino alle non comuni; 3 = 15 s, tutte. Con `analysis: 0` il pulsante è bloccato.
+**Esamina**: il giocatore avvicina solo la risorsa, che non si consuma. Dopo la durata del suo livello di analisi vede, per ogni strumento che sa usare, quali principi se ne ricavano (non le quantità); gli strumenti che non conosce restano bloccati. Una risorsa di rarità troppo alta viene rifiutata ("Non sai ancora esaminare una risorsa rara"). Livelli attuali: 1 = 60 s, solo comuni; 2 = 30 s, fino alle non comuni; 3 = 15 s, tutte.
 
 **Incidenti di laboratorio**: ogni personaggio ha un contatore delle preparazioni completate (non quelle annullate né gli esami). Quando raggiunge una soglia estratta a caso tra `minBrews` e `maxBrews`, a fine preparazione e prima dei risultati compare un incidente casuale (mai lo stesso due volte di fila per quel personaggio) con la chiamata da subire dopo aver preso nota dei risultati; poi il contatore riparte con una nuova soglia. Il registro annota l'incidente. I contatori stanno nel localStorage del tablet (chiave `crafting-accidents`) e "Azzera registro" non li tocca. Solo i personaggi con `"incidenti": true` in `players.json` subiscono incidenti; con `false` sono esonerati (e il loro contatore non avanza).
 
@@ -130,12 +130,28 @@ Ogni preparazione (riuscita, maleodorante, in cenere, annullata), ogni risorsa s
 
 Quando cambia il formato dei dati salvati (`SCHEMA` in `src/lib/log.ts`, ora `3`: terzetti al posto delle coppie), al primo avvio della nuova versione il tablet cancella il registro e la preparazione in corso del formato vecchio: scarica il registro prima di aggiornare se ti serve.
 
-Il pulsante **Registro** in basso a destra nella schermata di attesa chiede la parola d'accesso: si digita una delle `logPasswords` di `config.json` (per ora `admin`) oppure si avvicina il proprio **badge master**, il cui UID va aggiunto alla stessa lista. Maiuscole, spazi e separatori non contano, come per i cartellini. Poi si apre la consultazione:
+Il pulsante **CONFIG** in basso a destra nella schermata di attesa chiede la parola d'accesso: si digita una delle `adminPasswords` di `config.json` (per ora `admin`) oppure si avvicina il proprio **badge master**, il cui UID va aggiunto alla stessa lista. Maiuscole, spazi e separatori non contano, come per i cartellini. Si apre l'**area master** (Registro, Risorse, Strumenti, Personaggi, vedi sotto); il registro offre:
 
 - filtri per esito e per giocatore, voci dalla più recente;
 - **Scarica JSON**: scarica `crafting-log-<data>.json`;
 - **Azzera registro**: dopo la conferma scarica una copia e poi cancella tutte le voci.
 
-Durante la consultazione i cartellini vengono ignorati; dopo 2 minuti di inattività si torna all'attesa.
+Nell'area master i cartellini servono solo ad assegnarli (sotto); dopo 2 minuti di inattività si torna all'attesa.
 
 > La password tiene lontani i giocatori, ma non è una vera protezione: `config.json` si può leggere dal browser. Il registro va scaricato ogni tanto, perché cancellare i dati del browser lo perde.
+
+## Cartellini e personaggi dal tablet
+
+Nell'area master:
+
+- **Risorse** e **Strumenti**: elenco con immagine, nome, tipo, rarità e numero di cartellini (in rosso se nessuno). Toccandone uno si vedono i suoi UID, ognuno con **Rimuovi**; **+ Aggiungi cartellino** attende una scansione e aggiunge l'UID.
+- **Personaggi**: nome, cartellino (**Assegna** / **Cambia cartellino** con una scansione), precisione, velocità, analisi, talenti, strumenti e incidenti; **+ Nuovo personaggio** ed **Elimina personaggio**. L'`id` di un personaggio nuovo segue il nome; quello dei personaggi esistenti non cambia (lo usano registro e contatori degli incidenti).
+- Se il cartellino scansionato è già di un'altra risorsa, strumento o personaggio, l'app dice di chi è e chiede se spostarlo; i badge master vengono rifiutati.
+
+Le modifiche valgono subito e restano nel browser del tablet (chiave `crafting-edits`), anche dopo un ricaricamento. Per non perderle alla prossima versione:
+
+1. **Invia JSON** apre il menu di condivisione del dispositivo (Mail, Gmail, Drive, AirDrop…) con i file modificati (`players.json`, `resources.json`, `tools.json`), già nel formato del repo; dove la condivisione di file non c'è (es. Chrome su Android) i file si scaricano.
+2. Copia i file in `public/data/`, lancia `bun run check-data`, fai il commit e pubblica una nuova versione.
+3. Quando il tablet carica la versione che contiene già quelle modifiche, le copie locali si cancellano da sole.
+
+Se nel frattempo è stata pubblicata una versione diversa di uno di quei file, le modifiche locali continuano a valere (nessuna perdita) ma la pagina avvisa: inviale e uniscile a mano, oppure **Scarta modifiche** per tornare ai dati pubblicati.

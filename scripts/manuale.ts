@@ -190,12 +190,12 @@ function html() {
         <h3>${esc(an.name)}</h3>
         <ul>
           <li>Il giocatore avvicina solo la risorsa (non si consuma). Dopo il tempo dell'esame vede, per ogni strumento che sa usare, <b>quali principi</b> se ne ricavano (non quante copie); gli strumenti che non conosce restano bloccati.</li>
-          <li>Il livello di analisi decide quanto dura e quali risorse può esaminare: ${levels(an.levels).map((l) => `livello ${l} ${an.levels[l].seconds} s, ${raritiesLabel(an.levels[l].rarities)}`).join("; ")}. Con analisi 0 il pulsante è bloccato.</li>
+          <li>Il livello di analisi decide quanto dura e quali risorse può esaminare: ${levels(an.levels).map((l) => `livello ${l} ${an.levels[l].seconds} s, ${raritiesLabel(an.levels[l].rarities)}`).join("; ")}.</li>
         </ul>
         <h3>Per i master</h3>
         <ul>
           <li>Il tablet torna da solo all'attesa dopo ${c.idleSeconds} secondi di inattività (non durante la preparazione); una preparazione in corso sopravvive al ricaricamento della pagina.</li>
-          <li>Il <b>registro</b> (pulsante in basso a destra nella schermata di attesa, parola d'accesso o badge master) elenca preparazioni ed esami: data, giocatore, talento, risorse con il loro cartellino, terzetti, esito.</li>
+          <li>L'<b>area master</b> (pulsante «CONFIG» in basso a destra nella schermata di attesa, parola d'accesso o badge master) contiene il <b>registro</b> di preparazioni ed esami e le pagine per assegnare i <b>cartellini</b> a risorse, strumenti e personaggi e per creare o modificare i <b>personaggi</b>. Le modifiche restano sul tablet finché non si inviano i JSON con «Invia JSON» e si copiano nel repo.</li>
           <li>I dati stanno in <code>public/data/*.json</code>; dopo averli modificati: <code>bun run check-data</code>, poi <code>bun run manuale</code> per rigenerare questo documento.</li>
         </ul>
         <div style="margin-top:3mm">${outcomes[1]}</div>
@@ -221,7 +221,6 @@ function html() {
         ${levels(an.levels)
           .map((l) => `<tr><td>${l}</td><td>${an.levels[l].seconds} s</td><td>${raritiesLabel(an.levels[l].rarities)}</td></tr>`)
           .join("")}</table>
-        <p class="note small" style="margin-top:2mm">Livello 0: non sa esaminare.</p>
       </div>
       <div>
         <h3>Velocità: un terzetto</h3>

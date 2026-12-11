@@ -56,8 +56,8 @@ const Welcome = ({ data, player, onChoose, onAnalyze }: Props) => {
       description: cfg.description,
       image: cfg.image,
       color: cfg.color,
-      ok: !!an,
-      chip: an ? (an.seconds < 60 ? `${an.seconds} s` : formatMinutes(an.seconds)) : "Non sai esaminare",
+      ok: true,
+      chip: (an.seconds < 60 ? `${an.seconds} s` : formatMinutes(an.seconds)),
       onClick: onAnalyze,
     },
     ...talents.map(a => {
@@ -92,7 +92,7 @@ const Welcome = ({ data, player, onChoose, onAnalyze }: Props) => {
           {speedLabel(speedFactor(data, player))}
         </Stat>
         <Stat name="Analisi" level={player.analysis}>
-          {an ? raritiesLabel(an.rarities) : "non sa esaminare"}
+          {raritiesLabel(an.rarities)}
         </Stat>
         <div className="flex flex-col items-center gap-1.5 px-6">
           <span className="label text-fg/70">Strumenti</span>

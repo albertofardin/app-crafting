@@ -1,6 +1,6 @@
 // Schermata di attesa: l'emblema fluttua davanti a un bagliore viola e oro
 // che "respira", finché un giocatore non avvicina il cartellino.
-const Idle = ({ onLogbook }: { onLogbook: () => void }) => (
+const Idle = ({ onAdmin }: { onAdmin: () => void }) => (
   <div className="flex h-full flex-col items-center justify-center gap-6 text-center">
     <div className="flex flex-col items-center gap-3">
       <p className="label">Laboratorio</p>
@@ -29,10 +29,10 @@ const Idle = ({ onLogbook }: { onLogbook: () => void }) => (
       v{__APP_VERSION__}
     </span>
     <button
-      onClick={onLogbook}
+      onClick={onAdmin}
       className="absolute bottom-5 right-5 rounded-full border border-white/10 px-4 py-1.5 text-sm text-muted/70"
     >
-      Registro
+      CONFIG
     </button>
   </div>
 );

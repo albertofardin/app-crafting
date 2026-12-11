@@ -79,7 +79,7 @@ export const PasswordModal = ({
     setValue("");
   };
   return (
-    <Shell open={open} title="Registro del laboratorio" onClose={onClose}>
+    <Shell open={open} title="Area master" onClose={onClose}>
       <form
         onSubmit={e => {
           e.preventDefault();

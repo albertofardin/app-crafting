@@ -14,6 +14,7 @@ import {
   extractable,
   failChance,
   findPlayer,
+  fromPlayer,
   isMasterKey,
   findResource,
   findTool,
@@ -30,6 +31,7 @@ import {
   type ResultItem,
 } from "./lib/data";
 import { nextAccident } from "./lib/accidents";
+import { saveEdit, type EditFile } from "./lib/edits";
 import { resetOldData, writeLog as saveLog, type LogEntry } from "./lib/log";
 import { useNfc } from "./lib/useNfc";
 import Analysis from "./screens/Analysis";
@@ -37,7 +39,7 @@ import Brewing from "./screens/Brewing";
 import Crafting, { MIN_PRINCIPLES, pool, slotReady, type Slot } from "./screens/Crafting";
 import Triplets, { type Triplet } from "./screens/Triplets";
 import Idle from "./screens/Idle";
-import Logbook from "./screens/Logbook";
+import Admin, { type AdminPage } from "./screens/Admin";
 import Result from "./screens/Result";
 import Welcome from "./screens/Welcome";
 import { channels } from "./lib/color";
@@ -69,7 +71,7 @@ type State =
   | { s: "analysis"; player: Player; scan?: { tag: string; r: Resource }; start?: number; done?: boolean }
   // accident: incidente da mostrare prima dei risultati (tolto quando il giocatore lo ha letto)
   | { s: "result"; talent?: string; type: OutcomeType; items: ResultItem[]; accident?: Accident }
-  | { s: "logbook" };
+  | { s: "admin"; page?: AdminPage };
 
 const IDLE: State = { s: "idle" };
 const WORK_MS = 3500; // durata dell'animazione di lavorazione di un componente
@@ -154,7 +156,7 @@ export default function App() {
     lastActivity.current = Date.now();
     if (
       !data ||
-      !["welcome", "crafting", "result", "logbook", "analysis"].includes(state.s)
+      !["welcome", "crafting", "result", "admin", "analysis"].includes(state.s)
     )
       return;
     const touch = () => (lastActivity.current = Date.now());
@@ -171,16 +173,24 @@ export default function App() {
     };
   }, [state, data]);
 
-  const openLogbook = () => {
+  const openAdmin = () => {
     setPassword(false);
-    setState({ s: "logbook" });
+    setState({ s: "admin" });
+  };
+
+  // modifiche dalla pagina admin: subito in uso e salvate sul tablet (edits.ts)
+  const saveData = <F extends EditFile>(file: F, list: Data[F]) => {
+    setData((d) => d && { ...d, [file]: list });
+    const raw = file === "players" ? (list as Player[]).map(fromPlayer) : list;
+    if (!saveEdit(file, raw)) notify("Spazio del browser esaurito: modifica non salvata");
   };
 
   useNfc((tag) => {
-    // badge master letto senza passare dal campo (Web NFC, o campo senza focus)
-    if (data && password && isMasterKey(data, tag)) return openLogbook();
-    if (!data || confirm || password || state.s === "logbook") return;
     lastActivity.current = Date.now();
+    // badge master letto senza passare dal campo (Web NFC, o campo senza focus)
+    if (data && password && isMasterKey(data, tag)) return openAdmin();
+    // nella pagina admin i cartellini li gestisce Admin
+    if (!data || confirm || password || state.s === "admin") return;
     const player = findPlayer(data, tag);
     const r = findResource(data, tag);
 
@@ -194,7 +204,7 @@ export default function App() {
       const level = analysisLevel(data, state.player);
       if (state.scan && !state.done) return notify("Attendi la fine dell'esame");
       if (findTool(data, tag)) return notify("Per esaminare basta avvicinare la risorsa");
-      if (!r || !level)
+      if (!r)
         return notify(player ? "Questo è un cartellino personaggio: avvicina una risorsa" : "Cartellino non riconosciuto");
       if (!level.rarities.includes(r.rarity))
         return notify(`Non sai ancora esaminare una risorsa ${r.rarity}`);
@@ -409,9 +419,16 @@ export default function App() {
   return (
     <main className="relative h-full" style={accent}>
       <Embers />
-      {state.s === "idle" && <Idle onLogbook={() => setPassword(true)} />}
-      {state.s === "logbook" && (
-        <Logbook data={data} onClose={() => setState(IDLE)} />
+      {state.s === "idle" && <Idle onAdmin={() => setPassword(true)} />}
+      {state.s === "admin" && (
+        <Admin
+          data={data}
+          page={state.page}
+          onPage={(page) => setState({ s: "admin", page })}
+          onSave={saveData}
+          onClose={() => setState(IDLE)}
+          notify={notify}
+        />
       )}
       {state.s === "welcome" && (
         <Welcome
@@ -429,11 +446,11 @@ export default function App() {
           onAnalyze={() => setState({ s: "analysis", player: state.player })}
         />
       )}
-      {state.s === "analysis" && analysisLevel(data, state.player) && (
+      {state.s === "analysis" && (
         <Analysis
           data={data}
           player={state.player}
-          level={analysisLevel(data, state.player)!}
+          level={analysisLevel(data, state.player)}
           resource={state.scan?.r}
           start={state.start}
           done={state.done}
@@ -493,7 +510,7 @@ export default function App() {
         />
       )}
 
-      {state.s !== "idle" && state.s !== "result" && state.s !== "logbook" && (
+      {state.s !== "idle" && state.s !== "result" && state.s !== "admin" && (
         <button
           onClick={() => setConfirm(true)}
           className="absolute left-5 top-5 z-10 rounded-full border border-white/10 bg-white/5 px-6 py-2.5 text-lg font-semibold text-fg/80 backdrop-blur transition active:scale-95"
@@ -518,7 +535,7 @@ export default function App() {
           open
           check={(v) => isMasterKey(data, v)}
           onClose={() => setPassword(false)}
-          onSuccess={openLogbook}
+          onSuccess={openAdmin}
         />
       )}
 

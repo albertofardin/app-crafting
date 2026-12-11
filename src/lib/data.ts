@@ -1,4 +1,5 @@
 // Tipi e logica dei dati in public/data/*.json (modificabili a mano).
+import { applyEdits } from "./edits";
 
 export type Rarity = "comune" | "non comune" | "rara" | "leggendaria";
 
@@ -39,7 +40,7 @@ export interface Player {
   nfc: string;
   precision: number; // 1, 2 o 3: quantità estratta di ogni principio (config.yield)
   speed: number; // 1, 2 o 3: riduce il tempo di preparazione
-  analysis: number; // 0-3: livello di analisi delle risorse (0 = non sa esaminare)
+  analysis: number; // 1, 2 o 3: livello di analisi delle risorse (config.analysis.levels)
   talents: string[]; // id dei talenti appresi (potions, ointments, elixirs…)
   tools: string[]; // id degli strumenti che sa usare
   accidents: boolean; // true = può subire incidenti di laboratorio, false = esonerato
@@ -91,7 +92,7 @@ export interface Config {
   idleSeconds: number;
   stinky: Outcome;
   failure: Outcome;
-  logPasswords: string[]; // parole d'accesso del registro e UID dei badge master
+  adminPasswords: string[]; // parole d'accesso del registro e UID dei badge master
 }
 
 // incidente di laboratorio (accidents.json): racconto + chiamata da subire
@@ -150,16 +151,38 @@ export const toPlayer = (p: Record<string, any>): Player => ({
   accidents: p.incidenti,
 });
 
+// inverso di toPlayer, con le chiavi nell'ordine del file (per l'esportazione dalla pagina admin)
+export const fromPlayer = (p: Player) => ({
+  id: p.id,
+  nome: p.name,
+  nfc: p.nfc,
+  precisione: p.precision,
+  "velocità": p.speed,
+  analisi: p.analysis,
+  talenti: p.talents,
+  strumenti: p.tools,
+  incidenti: p.accidents,
+});
+
+// players, resources e tools possono avere modifiche fatte dalla pagina admin (vedi edits.ts)
 export async function loadData(): Promise<Data> {
   const [config, players, resources, tools, principles, talents, accidents] = await Promise.all(
     ["config", "players", "resources", "tools", "principles", "talents", "accidents"].map(load)
   );
-  return { config, players: players.map(toPlayer), resources, tools, principles, talents, accidents };
+  return {
+    config,
+    players: applyEdits("players", players).map(toPlayer),
+    resources: applyEdits("resources", resources),
+    tools: applyEdits("tools", tools),
+    principles,
+    talents,
+    accidents,
+  };
 }
 
 // confronto come per i cartellini: un badge letto in formato diverso (04:A2… / 04a2…) vale lo stesso
 export const isMasterKey = (d: Data, s: string) =>
-  !!normalizeTag(s) && d.config.logPasswords.some(p => normalizeTag(p) === normalizeTag(s));
+  !!normalizeTag(s) && d.config.adminPasswords.some(p => normalizeTag(p) === normalizeTag(s));
 
 export const findPlayer = (d: Data, tag: string) => d.players.find(p => normalizeTag(p.nfc) === tag);
 
@@ -173,8 +196,7 @@ const level = <T>(table: Record<string, T>, lv: number): T => table[lv] ?? table
 export const yieldRange = (d: Data, p: Player) => level(d.config.yield, p.precision);
 export const failChance = (d: Data, p: Player) => level(d.config.failChance, p.precision) ?? 0;
 export const speedFactor = (d: Data, p: Player) => level(d.config.speedFactor, p.speed) ?? 1;
-export const analysisLevel = (d: Data, p: Player): AnalysisLevel | undefined =>
-  p.analysis > 0 ? (d.config.analysis.levels[p.analysis] ?? d.config.analysis.levels[1]) : undefined;
+export const analysisLevel = (d: Data, p: Player): AnalysisLevel => level(d.config.analysis.levels, p.analysis);
 
 // principio dal suo id; uno sconosciuto (JSON modificato a mano) diventa grigio invece di rompere la pagina
 export const principleOf = (d: Data, id: string): Principle =>
